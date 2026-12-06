@@ -1,27 +1,46 @@
 # Snob Scanner
 
-Eigen tijdlijnspel op basis van de Snob 2000 (editie 2025, top 100) met een
-eigen QR-scanner zonder trackers.
+Eigen muziek-tijdlijnspel met een eigen QR-scanner, zonder trackers.
+Live: https://manzana020.github.io/snob-scanner/
 
-## Bestanden
+## Stapels
 
-- `index.html`: de scanner-app. Scant een kaartje met de camera en speelt het
-  nummer via Spotify af zonder titel te tonen. Praat alleen met Spotify.
-- `kaartjes.pdf`: 98 printbare kaartjes (QR voorkant, jaartal achterkant).
-  Dubbelzijdig printen, spiegelen langs de lange zijde, op 100%.
-- `speelbord.html`: digitale versie van het spel met scoretafel (los te openen).
-- `tools/songs.py` en `tools/make_pdf.py`: brondata en generator van de PDF
-  (`pip install reportlab`, dan `python3 tools/make_pdf.py`).
+| Stapel | Kaarten | Bestand |
+|---|---|---|
+| Snob 2000 (editie 2025, top 100) | 98 | `kaartjes.pdf` (QR = Spotify-zoeklink) |
+| Rock 1964–2025 | 108 | `kaartjes-rock.pdf` |
+| House 1986–2023 | 86 | `kaartjes-house.pdf` |
+| Disco · italo · space · nu-disco | 89 | `kaartjes-disco.pdf` |
 
-## Hosting
+Genrekaartjes hebben een QR-link naar de app (`#rock-12`), dus ook de gewone
+telefooncamera start het nummer. Achterkant: ● voor iedereen, ●● liefhebbers,
+●●● kenners. Jaartal = jaar van eerste release.
 
-De app draait op GitHub Pages (https is nodig voor camera en Spotify-login).
-Redirect URI in het Spotify-dashboard moet exact gelijk zijn aan het adres van
-de app, inclusief de slash aan het eind.
+Printen: dubbelzijdig, spiegelen langs de lange zijde, op 100%.
 
-## Gebruik
+## App
 
-1. Open de app op je telefoon, vul de Spotify Client ID in en log in
-   (Spotify Premium nodig).
-2. Open Spotify op het apparaat waarop je wilt afspelen en speel kort iets af.
-3. Kies het apparaat, tik op "Scan kaartje" en richt op de QR-code.
+- Scan kaartje of Trek zonder kaartje (per stapel of alles door elkaar,
+  optioneel alleen bekende nummers).
+- Vastgelegde Spotify-tracks voor 307 kaarten: afspelen zonder zoeken, dus
+  snel en zuinig met de Spotify-limiet. De overige kaarten worden live gezocht.
+- Spelmodus: spelers, beurten, fiches (start 2, +1 voor artiest én titel,
+  1 fiche = overslaan, 3 fiches = kaart kopen), vorige beurt herstellen, winnaar.
+- Start ergens in het nummer, aftelring met automatische stop, Spoel door.
+- Automatische update: de app ziet zelf dat er een nieuwe versie is.
+- Noodmodus: als Spotify de app tijdelijk blokkeert (limiet), opent de app
+  nummers in de Spotify-app zodat je door kunt spelen met een DJ.
+
+## Spotify
+
+App "Snob Scanner" in het Spotify-dashboard (Development Mode).
+Redirect URI: https://manzana020.github.io/snob-scanner/
+Premium nodig. Apps in Development Mode hebben een gedeelde limiet per account;
+bij overschrijding blokkeert Spotify een tijd (soms uren).
+
+## Bestanden in tools/
+
+- `songs.py`, `decks.py`: kaartlijsten
+- `pins.json`: vastgelegde Spotify-track-ID's per kaart
+- `app-source.html` + `build_app.py`: broncode en bouwscript voor `index.html`
+- `make_pdf.py` (Snob), `make_decks.py` (genres), `pdf_common.py`: PDF-generators
