@@ -3,87 +3,193 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16131d">
 <meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snob Scanner">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Snob Scanner</title>
 <style>
-/* Snob Scanner: eigen QR-scanner voor het Snob 2000-tijdlijnspel.
-   Geen trackers, geen externe scripts: alleen verkeer naar Spotify (inloggen + afspelen). */
-:root{--bg:#16131d;--panel:#221e2b;--ink:#f2eff7;--mut:#a9a3b8;--line:#353043;--acc:#ff4f6d;--ok:#2fbf71}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-main{max-width:560px;margin:0 auto;padding:18px 16px 32px;min-height:100%;display:flex;flex-direction:column;gap:16px}
-h1{font-size:26px;line-height:1.1;margin:0}h2{font-size:20px;margin:0 0 6px}
+/* Snob Scanner v2 — eigen QR-scanner + spelleider voor het Snob 2000-tijdlijnspel.
+   Geen trackers en geen externe scripts: alleen verkeer naar Spotify. */
+:root{--bg:#16131d;--panel:#221e2b;--panel2:#2b2636;--ink:#f2eff7;--mut:#a9a3b8;--line:#373145;--acc:#ff4f6d;--ok:#22b573;--bad:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none}
+main{max-width:520px;margin:0 auto;padding:12px 16px 28px;min-height:100dvh;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:19px;margin:0}
 p{margin:0}.mut{color:var(--mut);font-size:14px}
-button,.btn{font:600 17px system-ui,sans-serif;min-height:52px;padding:12px 18px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;width:100%;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px}
-button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button,.btn{font:600 17px system-ui,sans-serif;min-height:52px;padding:12px 16px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;user-select:none}
+button.ghost{background:var(--panel2);color:var(--ink)}
 button.acc{background:var(--acc);color:#fff}
+button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}
+button.sm{min-height:44px;width:auto;padding:8px 14px;font-size:15px}
 button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select{font:16px system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-label{display:grid;gap:6px;font-weight:600}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.top button{width:auto;min-height:44px;padding:8px 14px;font-size:15px}
-.cam{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;width:100%}
-.cam video{width:100%;height:100%;object-fit:cover;display:block}
-.cam .frame{position:absolute;inset:18%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 999px #0007}
-.cam .hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 4px #000}
-.play{display:grid;place-items:center;text-align:center;gap:14px;padding:28px 18px}
-.disc{width:180px;height:180px;border-radius:50%;background:repeating-radial-gradient(circle,#2a2534 0 3px,#1c1824 3px 6px);display:grid;place-items:center;box-shadow:0 14px 40px #0008}
-.disc::after{content:"";width:58px;height:58px;border-radius:50%;background:var(--acc)}
-.spin{animation:spin 2.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.big{font-size:40px;font-weight:800;line-height:1}
-.reveal{background:var(--acc);color:#fff;border-radius:14px;padding:14px;width:100%}
+button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:16px system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top .ico{display:flex;gap:6px}
+.icon{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;background:var(--panel2);color:var(--ink)}
+.icon svg{width:22px;height:22px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;font-size:15px}
+.switch input{width:52px;height:30px;min-height:0;appearance:none;border-radius:15px;background:var(--line);position:relative;border:0;padding:0;flex:none;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--acc)}.switch input:checked::after{left:25px}
 .err{background:#3a1520;border:1px solid #7a2b3d;color:#ffd7de;border-radius:12px;padding:12px;font-size:15px}
-.timer{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:100%}.timer i{display:block;height:100%;width:0;background:var(--acc)}
-ol{margin:0;padding-left:1.2em}li{margin-bottom:6px}
-code{background:#0006;padding:2px 6px;border-radius:6px;word-break:break-all}
+.note{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 
-<div class="top"><h1>Snob Scanner</h1><button class="ghost" id="setBtn" hidden>Instellingen</button></div>
-
-<!-- SETUP -->
-<section id="vSetup" class="card" hidden>
-  <h2>Eenmalig instellen</h2>
-  <ol class="mut">
-    <li>Ga naar <b>developer.spotify.com/dashboard</b> en maak een app aan (kies <i>Web API</i>).</li>
-    <li>Zet bij <i>Redirect URIs</i> exact dit adres:<br><code id="redir"></code></li>
-    <li>Kopieer de <i>Client ID</i> en plak hem hieronder.</li>
-    <li>Spelen andere DJ's met hun eigen account? Voeg hun e-mail toe onder <i>User Management</i>.</li>
-  </ol>
-  <label>Spotify Client ID<input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 tekens"></label>
-  <label>Muziek stoppen na<select id="secs"><option value="0">niet automatisch</option><option value="30">30 seconden</option><option value="45">45 seconden</option><option value="60">60 seconden</option></select></label>
-  <button id="login" class="acc">Inloggen met Spotify</button>
-  <p class="mut">Spotify Premium is nodig om afspelen te kunnen bedienen. Je gegevens blijven in deze browser; er gaat niets naar een andere server dan Spotify.</p>
-</section>
-
-<!-- READY / SCAN -->
-<section id="vScan" hidden>
-  <div class="card">
-    <label>Afspelen op<select id="dev"></select></label>
-    <p class="mut" id="devHint">Staat je apparaat er niet tussen? Open Spotify daar, speel kort iets af en tik op Vernieuwen.</p>
-    <div class="row"><button class="ghost" id="devRefresh">Vernieuwen</button><button id="scan" class="acc">Scan kaartje</button></div>
+<div class="top">
+  <h1>Snob Scanner</h1>
+  <div class="ico">
+    <button class="icon" id="gameBtn" aria-label="Spel" title="Spel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></button>
+    <button class="icon" id="setBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
-  <div class="cam" id="cam" hidden><video id="video" playsinline muted></video><div class="frame"></div><div class="hint" id="camHint">Richt op de QR-code</div></div>
-  <button class="ghost" id="camStop" hidden>Stoppen met scannen</button>
+</div>
+
+<!-- ========== SCOREBORD ========== -->
+<style>
+.board{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.board::-webkit-scrollbar{display:none}
+.pl{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-width:92px}
+.pl b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.pl span{font-size:13px;color:var(--mut);white-space:nowrap}
+.pl.on{background:var(--acc);border-color:var(--acc)}.pl.on span{color:#fff}
+.pips{display:flex;gap:3px;margin-top:5px}.pips i{width:7px;height:7px;border-radius:2px;background:#ffffff2e}.pips i.f{background:#fff}
+.pl:not(.on) .pips i.f{background:var(--acc)}
+</style>
+<div class="board" id="board" hidden></div>
+
+<!-- ========== SETUP ========== -->
+<section id="vSetup" class="card" hidden>
+  <h2>Inloggen</h2>
+  <p class="mut">Log in met het Spotify-account waarop de muziek moet spelen. Spotify Premium is nodig.</p>
+  <button id="login" class="acc">Inloggen met Spotify</button>
+  <details><summary class="mut" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Andere Spotify-app gebruiken</summary>
+    <label style="margin-top:8px">Spotify Client ID<input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="mut" style="margin-top:6px">Redirect URI: <span id="redir"></span></p>
+  </details>
+  <div class="err" id="setupErr" hidden></div>
+</section>
+
+<!-- ========== SCAN ========== -->
+<style>
+.turn{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}.turn b{color:var(--ink);font-size:20px}
+.cam{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:3/4;width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:20% 14%;border-radius:22px;box-shadow:0 0 0 999px #000a}
+.cam .frame::before,.cam .frame::after{content:"";position:absolute;inset:-3px;border-radius:24px;border:3px solid #fff;-webkit-mask:linear-gradient(#000 0 0) top/100% 22% no-repeat,linear-gradient(#000 0 0) bottom/100% 22% no-repeat;mask:linear-gradient(#000 0 0) top/100% 22% no-repeat,linear-gradient(#000 0 0) bottom/100% 22% no-repeat}
+.cam .line{position:absolute;left:16%;right:16%;top:22%;height:2px;background:var(--acc);box-shadow:0 0 12px var(--acc);animation:sweep 2s ease-in-out infinite alternate}
+@keyframes sweep{to{top:78%}}
+.cam .hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000}
+.cam .tools{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.cam .tools button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#0009;color:#fff}
+.cam .tools button.on{background:#ffd34d;color:#000}
+.cam.hit .frame::before,.cam.hit .frame::after{border-color:var(--ok)}
+.big-scan{min-height:120px;font-size:22px;border-radius:22px;flex-direction:column;gap:4px}
+.big-scan small{font-weight:500;font-size:14px;opacity:.85}
+.devline{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.devline select{min-height:40px;padding:6px 10px;font-size:15px;flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}.dot.on{background:var(--ok)}
+.manual{display:flex;gap:8px}.manual input{flex:1}.manual button{width:auto}
+</style>
+<section id="vScan" hidden style="display:grid;gap:14px">
+  <div class="turn" id="turn" hidden>Aan de beurt: <b id="turnName"></b></div>
+  <div class="cam" id="cam" hidden>
+    <video id="video" playsinline muted></video><div class="frame"></div><div class="line"></div>
+    <div class="tools"><button id="torch" aria-label="Zaklamp" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 2h6v4l-2 3v11h-2V9L9 6z"/></svg></button><button id="camClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="hint" id="camHint">Richt op de QR-code</div>
+  </div>
+  <button class="acc big-scan" id="scan">Scan kaartje<small>Muziek start meteen, zonder titel</small></button>
+  <div class="devline"><span class="dot" id="devDot"></span><select id="dev" aria-label="Afspelen op"></select><button class="ghost sm" id="devRefresh" aria-label="Apparaten vernieuwen">↻</button></div>
+  <p class="note" id="devHint" hidden>Geen Spotify-apparaat gevonden. Open Spotify op je telefoon, laptop of speaker, speel kort iets af en tik op ↻.</p>
   <div class="err" id="err" hidden></div>
+  <details><summary class="mut" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Lukt scannen niet? Typ het kaartnummer</summary>
+    <form class="manual" id="manual" style="margin-top:6px"><input id="manualIn" inputmode="numeric" placeholder="Bijv. 42 (Snob-positie)" aria-label="Kaartnummer"><button class="ghost">Speel</button></form>
+  </details>
 </section>
 
-<!-- PLAYING -->
+<!-- ========== PLAY ========== -->
+<style>
+.play{display:grid;justify-items:center;text-align:center;gap:16px;padding:20px 16px}
+.ringwrap{position:relative;width:220px;height:220px}
+.ringwrap svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.disc{position:absolute;inset:18px;border-radius:50%;background:repeating-radial-gradient(circle,#2c2738 0 2px,#1b1723 2px 5px);box-shadow:0 14px 40px #0009;display:grid;place-items:center}
+.disc::after{content:"";width:62px;height:62px;border-radius:50%;background:var(--acc);box-shadow:inset 0 0 0 6px #0003}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,#ffffff14 60deg,transparent 80deg 220deg,#ffffff10 240deg,transparent 260deg)}
+.spin .disc{animation:spin 1.9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.secs{position:absolute;left:0;right:0;bottom:-6px;font-weight:800;font-size:15px;color:var(--mut)}
+.state{font-size:30px;font-weight:800;line-height:1}
+.reveal{width:100%;max-width:300px;aspect-ratio:1;border-radius:18px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:20px 16px;box-shadow:0 18px 40px #0008;animation:flip .5s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes flip{from{transform:perspective(700px) rotateY(90deg)}to{transform:none}}
+.reveal .a{font-weight:800;font-size:19px;line-height:1.15}
+.reveal .y{font-weight:900;font-size:82px;line-height:1;letter-spacing:-.03em}
+.reveal .t{font-size:17px;line-height:1.2}
+.reveal .n{font-size:12px;opacity:.75}
+.judge{width:100%}
+</style>
 <section id="vPlay" class="card play" hidden>
-  <div class="disc spin" id="disc"></div>
-  <div class="big" id="state">Speelt…</div>
-  <div class="timer" id="timer" hidden><i id="bar"></i></div>
-  <div class="row" style="width:100%"><button class="ghost" id="pause">Pauze</button><button class="ghost" id="restart">Opnieuw</button></div>
+  <div class="ringwrap spin" id="ring">
+    <svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="104" fill="none" stroke="#ffffff14" stroke-width="8"/><circle id="arc" cx="110" cy="110" r="104" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="653.5"/></svg>
+    <div class="disc"></div>
+    <div class="secs" id="secs"></div>
+  </div>
+  <div class="state" id="state">Speelt…</div>
+  <div class="row3" style="width:100%">
+    <button class="ghost" id="pause">Pauze</button>
+    <button class="ghost" id="restart">Opnieuw</button>
+    <button class="ghost" id="jump">Spoel door</button>
+  </div>
   <div class="reveal" id="rev" hidden></div>
-  <button class="ghost" id="revBtn">Onthul (alleen voor controle)</button>
-  <button class="acc" id="next">Volgend kaartje scannen</button>
+  <button class="acc" id="revBtn">Draai kaart om</button>
+  <div class="row judge" id="judge" hidden><button class="bad" id="wrong">Fout</button><button class="ok" id="right">Goed!</button></div>
+  <button class="ghost" id="bonus" hidden>+ Snob-fiche (artiest én titel goed)</button>
+  <button id="next">Volgend kaartje</button>
 </section>
 
-<p class="mut" style="margin-top:auto;text-align:center">Werkt met de Snob 2000-kaartjes en met elke QR-code die naar een Spotify-nummer of -zoekopdracht linkt.</p>
+<!-- ========== GAME SETUP ========== -->
+<style>
+.names{display:grid;gap:8px}.nm{display:flex;gap:8px}.nm input{flex:1}.nm button{width:48px;min-height:48px;padding:0}
+.win{text-align:center;display:grid;gap:10px;padding:24px 16px}.win .big{font-size:40px;font-weight:900;line-height:1.05}
+.confetti{font-size:46px;line-height:1}
+</style>
+<section id="vGame" class="card" hidden>
+  <h2>Spel</h2>
+  <p class="mut">De app houdt bij wie aan de beurt is, wie hoeveel kaarten heeft en wie wint. Kaartjes leggen doen jullie gewoon op tafel.</p>
+  <div class="names" id="names"></div>
+  <button class="ghost" id="addp">+ Speler</button>
+  <label>Winnen bij<select id="goal"><option>5</option><option>8</option><option selected>10</option><option>12</option><option>15</option></select></label>
+  <div class="row"><button class="ghost" id="gameOff">Zonder spel</button><button class="acc" id="gameStart">Start spel</button></div>
+  <button class="ghost" id="gameReset" hidden>Stand op nul zetten</button>
+</section>
+<section id="vWin" class="card win" hidden>
+  <div class="confetti">★</div>
+  <div class="big" id="winName"></div>
+  <p class="mut" id="winTxt"></p>
+  <button class="acc" id="again">Nog een potje</button>
+</section>
+
+<!-- ========== SETTINGS ========== -->
+<section id="vSet" class="card" hidden>
+  <h2>Instellingen</h2>
+  <label>Muziek stoppen na<select id="secsSel"><option value="0">niet automatisch</option><option value="20">20 seconden</option><option value="30">30 seconden</option><option value="45">45 seconden</option><option value="60">60 seconden</option></select></label>
+  <label class="switch">Start ergens in het nummer<input type="checkbox" id="randStart"></label>
+  <p class="mut" style="margin-top:-6px">Slaat het intro over, zodat je meteen het herkenbare stuk hoort.</p>
+  <label class="switch">Scherm aan houden<input type="checkbox" id="wake"></label>
+  <label class="switch">Trillen bij scannen<input type="checkbox" id="vib"></label>
+  <div class="row"><button class="ghost" id="setClose">Klaar</button><button class="ghost" id="logout">Uitloggen</button></div>
+  <p class="mut">Tip: zet de app op je beginscherm (Deel → Zet op beginscherm), dan opent hij schermvullend.</p>
+</section>
+
+<p class="mut" style="margin-top:auto;text-align:center;font-size:12px">Snob 2000 · 2025 · <span id="ncards"></span> kaarten · geen trackers</p>
 </main>
 
 <script>/* jsQR 1.4.0 — Apache License 2.0 — https://github.com/cozmo/jsQR */
@@ -10191,174 +10297,323 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 });</script>
 <script>
 {
+/* ================= data ================= */
+const CARDS=[[1,"Bettie Serveert","Palomine",1992,"Bettie Serveert Palomine"],[2,"Buffalo Tom","Taillights Fade",1992,"Buffalo Tom Taillights Fade"],[3,"The Cure","Pictures Of You",1989,"The Cure Pictures Of You"],[4,"Fontaines D.C.","Starburster",2024,"Fontaines D.C. Starburster"],[5,"The Beatles","Abbey Road Medley",1969,"The Beatles You Never Give Me Your Money"],[6,"Amenra","A Solitary Reign",2017,"Amenra A Solitary Reign"],[7,"Fontaines D.C.","Boys In The Better Land",2019,"Fontaines D.C. Boys In The Better Land"],[8,"Radiohead","Pyramid Song",2001,"Radiohead Pyramid Song"],[9,"Johan","Day Is Done",2001,"Johan Day Is Done"],[10,"The National","Fake Empire",2007,"The National Fake Empire"],[11,"Steven Wilson","The Raven That Refused To Sing",2013,"Steven Wilson The Raven That Refused To Sing"],[12,"Massive Attack","Angel",1998,"Massive Attack Angel"],[13,"Neil Young & Crazy Horse","Cortez The Killer",1975,"Neil Young & Crazy Horse Cortez The Killer"],[14,"Genesis","Supper's Ready",1972,"Genesis Supper's Ready"],[15,"Nick Cave & The Bad Seeds","The Mercy Seat",1988,"Nick Cave & The Bad Seeds The Mercy Seat"],[16,"Tool","Pneuma",2019,"Tool Pneuma"],[17,"Mazzy Star","Fade Into You",1993,"Mazzy Star Fade Into You"],[18,"16 Horsepower","Black Soul Choir",1996,"16 Horsepower Black Soul Choir"],[19,"dEUS","Suds & Soda",1994,"dEUS Suds & Soda"],[20,"Sigur Rós","Untitled #8 (Popplagið)",2002,"Sigur Rós Popplagið"],[21,"Radiohead","How To Disappear Completely",2000,"Radiohead How To Disappear Completely"],[22,"Echo & The Bunnymen","The Killing Moon",1984,"Echo & The Bunnymen The Killing Moon"],[23,"Band Of Horses","The Funeral",2006,"Band Of Horses The Funeral"],[24,"Black Sabbath","War Pigs",1970,"Black Sabbath War Pigs"],[25,"Porcupine Tree","Fear Of A Blank Planet",2007,"Porcupine Tree Fear Of A Blank Planet"],[26,"Radiohead","Everything In Its Right Place",2000,"Radiohead Everything In Its Right Place"],[27,"dEUS","Nothing Really Ends",2005,"dEUS Nothing Really Ends"],[28,"Anne Clark","Our Darkness",1984,"Anne Clark Our Darkness"],[29,"Pixies","Debaser",1989,"Pixies Debaser"],[30,"Madrugada","Majesty",2002,"Madrugada Majesty"],[31,"Queens Of The Stone Age","A Song For The Dead",2002,"Queens Of The Stone Age A Song For The Dead"],[32,"Idles","Danny Nedelko",2018,"Idles Danny Nedelko"],[33,"Joy Division","New Dawn Fades",1979,"Joy Division New Dawn Fades"],[34,"Pink Floyd","Dogs",1977,"Pink Floyd Dogs"],[35,"Rosalía","Berghain",2025,"Rosalía Berghain"],[36,"Alice In Chains","Nutshell",1994,"Alice In Chains Nutshell"],[37,"Tool","Forty Six & 2",1996,"Tool Forty Six & 2"],[38,"Placebo","Every You Every Me",1998,"Placebo Every You Every Me"],[39,"Iron Maiden","Hallowed Be Thy Name",1982,"Iron Maiden Hallowed Be Thy Name"],[40,"Pixies","Gouge Away",1989,"Pixies Gouge Away"],[41,"The Haunted Youth","Broken",2022,"The Haunted Youth Broken"],[42,"Tool","Schism",2001,"Tool Schism"],[43,"David Bowie","Station To Station",1976,"David Bowie Station To Station"],[44,"Sonic Youth","Teenage Riot",1988,"Sonic Youth Teenage Riot"],[45,"Fugazi","Waiting Room",1988,"Fugazi Waiting Room"],[46,"Joy Division","She's Lost Control",1979,"Joy Division She's Lost Control"],[47,"Tool","Sober",1993,"Tool Sober"],[48,"LCD Soundsystem","All My Friends",2007,"LCD Soundsystem All My Friends"],[49,"Spinvis","Oostende",2007,"Spinvis Oostende"],[50,"Fontaines D.C.","I Love You",2022,"Fontaines D.C. I Love You"],[52,"King Crimson","Starless",1974,"King Crimson Starless"],[53,"Portishead","Roads",1994,"Portishead Roads"],[54,"Depeche Mode","Walking In My Shoes",1993,"Depeche Mode Walking In My Shoes"],[55,"Radiohead","Let Down",1997,"Radiohead Let Down"],[56,"Slayer","Raining Blood",1986,"Slayer Raining Blood"],[57,"Muse","New Born",2001,"Muse New Born"],[58,"Radiohead","Weird Fishes/Arpeggi",2007,"Radiohead Weird Fishes/Arpeggi"],[59,"The Cure","Charlotte Sometimes",1981,"The Cure Charlotte Sometimes"],[60,"Pink Floyd","Atom Heart Mother",1970,"Pink Floyd Atom Heart Mother"],[61,"System Of A Down","Toxicity",2001,"System Of A Down Toxicity"],[62,"Sufjan Stevens","Chicago",2005,"Sufjan Stevens Chicago"],[63,"PJ Harvey & Thom Yorke","This Mess We're In",2000,"PJ Harvey This Mess We're In"],[64,"Arcade Fire","Neighborhood #1 (Tunnels)",2004,"Arcade Fire Neighborhood Tunnels"],[65,"Placebo","The Bitter End",2003,"Placebo The Bitter End"],[66,"Depeche Mode","Never Let Me Down Again",1987,"Depeche Mode Never Let Me Down Again"],[67,"Wet Leg","Chaise Longue",2021,"Wet Leg Chaise Longue"],[68,"The Smashing Pumpkins","Mayonaise",1993,"The Smashing Pumpkins Mayonaise"],[69,"Wilco","Impossible Germany",2007,"Wilco Impossible Germany"],[70,"Ayreon","Valley Of The Queens (2018 Version)",2018,"Ayreon Valley Of The Queens 2018"],[71,"A Perfect Circle","Judith",2000,"A Perfect Circle Judith"],[72,"The Sound","Sense Of Purpose",1982,"The Sound Sense Of Purpose"],[73,"Chvrches ft. Robert Smith","How Not To Drown",2021,"Chvrches How Not To Drown Robert Smith"],[75,"Madrugada","The Kids Are On High Street",2005,"Madrugada The Kids Are On High Street"],[76,"Opeth","Deliverance",2002,"Opeth Deliverance"],[77,"Nick Cave & The Bad Seeds","Push The Sky Away",2013,"Nick Cave & The Bad Seeds Push The Sky Away"],[78,"The Scene","Rigoreus",1990,"The Scene Rigoreus"],[79,"Turnstile","Never Enough",2025,"Turnstile Never Enough"],[80,"The Sound","Missiles",1980,"The Sound Missiles"],[81,"Editors","Sugar",2013,"Editors Sugar"],[82,"Nina Simone","Sinnerman",1965,"Nina Simone Sinnerman"],[83,"Fontaines D.C.","Favourite",2024,"Fontaines D.C. Favourite"],[84,"Funkadelic","Maggot Brain",1971,"Funkadelic Maggot Brain"],[85,"The Cure","Endsong",2024,"The Cure Endsong"],[86,"Meindert Talma","De Ballade Van Jannes Van Der Wal",2016,"Meindert Talma De Ballade Van Jannes Van Der Wal"],[87,"Rainbow","Stargazer",1976,"Rainbow Stargazer"],[88,"Elliott Smith","Waltz #2 (XO)",1998,"Elliott Smith Waltz #2"],[89,"The Afghan Whigs","Debonair",1993,"The Afghan Whigs Debonair"],[90,"Placebo","Without You I'm Nothing",1998,"Placebo Without You I'm Nothing"],[91,"Led Zeppelin","Babe I'm Gonna Leave You",1969,"Led Zeppelin Babe I'm Gonna Leave You"],[92,"Simple Minds","Theme For Great Cities",1981,"Simple Minds Theme For Great Cities"],[93,"Claw Boys Claw","So Mean",1985,"Claw Boys Claw So Mean"],[94,"Porcupine Tree","Lazarus",2005,"Porcupine Tree Lazarus"],[95,"David Bowie","Five Years",1972,"David Bowie Five Years"],[96,"Johan","Everybody Knows",1996,"Johan Everybody Knows"],[97,"Urban Dance Squad","Demagogue",1994,"Urban Dance Squad Demagogue"],[98,"Talking Heads","This Must Be The Place (Naive Melody)",1983,"Talking Heads This Must Be The Place"],[99,"The Stone Roses","I Wanna Be Adored",1989,"The Stone Roses I Wanna Be Adored"],[100,"Rush","La Villa Strangiato",1978,"Rush La Villa Strangiato"]]; // [pos, artiest, titel, jaar, zoekterm]
+const DEFAULT_CID="e825d8b3b6b0479db21824fa0e6f8252";
+const DEC={1960:"#7a2e8e",1970:"#c2410c",1980:"#0e7490",1990:"#15803d",2000:"#1d4ed8",2010:"#be123c",2020:"#a16207"};
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const byQuery=new Map(CARDS.map(c=>[norm(c[4]),c]));
+const byPos=new Map(CARDS.map(c=>[c[0],c]));
+
+/* ================= helpers ================= */
 const $=id=>document.getElementById(id);
 const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem("snob."+k):localStorage.setItem("snob."+k,v)}catch(e){}}};
+const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const show=v=>{for(const id of["vSetup","vScan","vPlay"])$(id).hidden=id!==v;$("setBtn").hidden=v==="vSetup"};
-const err=m=>{const e=$("err");e.textContent=m;e.hidden=!m};
+const VIEWS=["vSetup","vScan","vPlay","vGame","vWin","vSet"];
+let view="vScan";
+function show(v){view=v;for(const id of VIEWS)$(id).hidden=id!==v;drawBoard();if(v!=="vScan")stopCam()}
+const err=(m,id="err")=>{const e=$(id);e.textContent=m||"";e.hidden=!m};
+const buzz=ms=>{if($("vib").checked&&navigator.vibrate)navigator.vibrate(ms)};
 
+$("ncards").textContent=CARDS.length;
 $("redir").textContent=REDIRECT;
-$("cid").value=LS.get("cid")||"e825d8b3b6b0479db21824fa0e6f8252";
-$("secs").value=LS.get("secs")||"0";
-$("secs").onchange=()=>LS.set("secs",$("secs").value);
+$("cid").value=LS.get("cid")||DEFAULT_CID;
+const opt={secs:LS.get("secs")??"30",rand:LS.get("rand")??"1",wake:LS.get("wake")??"1",vib:LS.get("vib")??"1"};
+$("secsSel").value=opt.secs;$("randStart").checked=opt.rand==="1";$("wake").checked=opt.wake==="1";$("vib").checked=opt.vib==="1";
+$("secsSel").onchange=e=>LS.set("secs",e.target.value);
+$("randStart").onchange=e=>LS.set("rand",e.target.checked?"1":"0");
+$("vib").onchange=e=>LS.set("vib",e.target.checked?"1":"0");
+$("wake").onchange=e=>{LS.set("wake",e.target.checked?"1":"0");wakeLock()};
 
-/* ---------- Spotify login (PKCE, geen server nodig) ---------- */
+/* ================= scherm aan ================= */
+let wl=null;
+async function wakeLock(){
+  try{if($("wake").checked&&"wakeLock" in navigator&&document.visibilityState==="visible"){if(!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}else if(wl){await wl.release();wl=null}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){wakeLock();if(view==="vScan")loadDevices(true)}});
+
+/* ================= Spotify-login (PKCE) ================= */
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function login(){
-  const cid=$("cid").value.trim();if(!cid){$("cid").focus();return}
-  LS.set("cid",cid);
-  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));
-  LS.set("ver",ver);
+  const cid=($("cid").value.trim()||DEFAULT_CID);LS.set("cid",cid);
+  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));LS.set("ver",ver);
   const ch=b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ver)));
-  const q=new URLSearchParams({response_type:"code",client_id:cid,scope:SCOPES,code_challenge_method:"S256",code_challenge:ch,redirect_uri:REDIRECT});
-  location.href="https://accounts.spotify.com/authorize?"+q;
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({response_type:"code",client_id:cid,scope:SCOPES,code_challenge_method:"S256",code_challenge:ch,redirect_uri:REDIRECT});
 }
 async function token(body){
   const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)});
-  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||"Inloggen mislukt");
-  LS.set("at",j.access_token);LS.set("exp",String(Date.now()+(j.expires_in-60)*1000));
-  if(j.refresh_token)LS.set("rt",j.refresh_token);
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(body.grant_type==="refresh_token"){LS.set("rt",null);LS.set("at",null)}throw new Error(j.error_description||j.error||"Inloggen mislukt")}
+  LS.set("at",j.access_token);LS.set("exp",String(Date.now()+(j.expires_in-60)*1000));if(j.refresh_token)LS.set("rt",j.refresh_token);
 }
+let refreshing=null;
 async function access(){
   if(LS.get("at")&&Date.now()<+LS.get("exp"))return LS.get("at");
-  if(!LS.get("rt"))throw new Error("LOGIN");
-  await token({grant_type:"refresh_token",refresh_token:LS.get("rt"),client_id:LS.get("cid")});
-  return LS.get("at");
+  if(!LS.get("rt"))throw Object.assign(new Error("Log opnieuw in."),{login:true});
+  refreshing=refreshing||token({grant_type:"refresh_token",refresh_token:LS.get("rt"),client_id:LS.get("cid")||DEFAULT_CID}).finally(()=>refreshing=null);
+  await refreshing;return LS.get("at");
 }
-async function api(path,opt={}){
-  let at;try{at=await access()}catch(e){show("vSetup");throw e}
-  const r=await fetch("https://api.spotify.com/v1"+path,{...opt,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json",...(opt.headers||{})}});
-  if(r.status===401){LS.set("exp","0");return api(path,opt)}
-  if(r.status===204)return null;
+async function api(path,o={},retry=true){
+  let at;try{at=await access()}catch(e){show("vSetup");err(e.message,"setupErr");throw e}
+  const r=await fetch("https://api.spotify.com/v1"+path,{...o,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"}});
+  if(r.status===401&&retry){LS.set("exp","0");return api(path,o,false)}
+  if(r.status===429&&retry){await new Promise(s=>setTimeout(s,1500));return api(path,o,false)}
+  if(r.status===204||r.status===202)return null;
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
-  if(!r.ok){const m=(j&&j.error&&j.error.message)||("Fout "+r.status);const e=new Error(m);e.status=r.status;e.reason=j&&j.error&&j.error.reason;throw e}
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||("Fout "+r.status));e.status=r.status;e.reason=j&&j.error&&j.error.reason;throw e}
   return j;
 }
 
-/* ---------- apparaten ---------- */
-async function loadDevices(){
+/* ================= apparaten ================= */
+let devices=[];
+async function loadDevices(quiet){
   try{
-    const j=await api("/me/player/devices");const ds=(j&&j.devices)||[];
+    const j=await api("/me/player/devices");devices=(j&&j.devices)||[];
     const keep=LS.get("dev");
-    $("dev").innerHTML=ds.length?ds.map(d=>`<option value="${d.id}">${d.name.replace(/[<&]/g,"")} (${d.type.toLowerCase()})${d.is_active?" ●":""}</option>`).join(""):`<option value="">Geen apparaat gevonden</option>`;
-    const pick=ds.find(d=>d.id===keep)||ds.find(d=>d.is_active)||ds[0];
-    if(pick)$("dev").value=pick.id;
-    $("devHint").hidden=!!ds.length&&!!pick;
-    err("");
-  }catch(e){if(e.message!=="LOGIN")err(e.message)}
+    const sel=$("dev");sel.textContent="";
+    if(!devices.length){const o=document.createElement("option");o.value="";o.textContent="Geen apparaat gevonden";sel.append(o)}
+    for(const d of devices){const o=document.createElement("option");o.value=d.id;o.textContent=`${d.name}${d.is_active?" · actief":""}`;sel.append(o)}
+    const pick=devices.find(d=>d.id===keep)||devices.find(d=>d.is_active)||devices.find(d=>d.type==="Smartphone")||devices[0];
+    if(pick)sel.value=pick.id;
+    $("devDot").classList.toggle("on",!!pick);$("devHint").hidden=!!pick;
+    if(!quiet)err("");
+  }catch(e){if(!e.login&&!quiet)err(e.message)}
 }
 $("dev").onchange=()=>LS.set("dev",$("dev").value);
-$("devRefresh").onclick=loadDevices;
+$("devRefresh").onclick=()=>loadDevices();
 
-/* ---------- QR-inhoud omzetten naar een nummer ---------- */
+/* ================= QR → nummer ================= */
 function parse(txt){
   txt=txt.trim();
-  let m=txt.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{22})/)||txt.match(/spotify:track:([A-Za-z0-9]{22})/);
+  let m=txt.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/)||txt.match(/spotify:track:([A-Za-z0-9]{22})/);
   if(m)return{uri:"spotify:track:"+m[1]};
   m=txt.match(/open\.spotify\.com\/search\/([^?#]+)/);
-  if(m)return{q:decodeURIComponent(m[1]).replace(/\+/g," ")};
-  if(/^https?:/.test(txt))return null;
-  return txt.length<160?{q:txt}:null;
+  if(m){const q=decodeURIComponent(m[1]).replace(/\+/g," ");return{q,card:byQuery.get(norm(q))||null}}
+  m=txt.match(/^(?:snob\D*)?(\d{1,4})$/i);
+  if(m&&byPos.has(+m[1])){const c=byPos.get(+m[1]);return{q:c[4],card:c}}
+  if(/^https?:/i.test(txt))return null;
+  return txt.length<160?{q:txt,card:byQuery.get(norm(txt))||null}:null;
+}
+const BAD=/\b(live|karaoke|instrumental|tribute|cover|demo|acoustic|remix|re-?recorded|sped up|8-bit|lullaby)\b/i;
+function score(t,card){
+  let s=0;const nm=norm(t.name),al=norm(t.album.name),ar=norm(t.artists.map(a=>a.name).join(" "));
+  if(card){
+    const want=norm(card[2]).replace(/ \d{4} version$/,"");
+    const first=norm(card[1].split(/ ft\.? | & /i)[0]);
+    if(ar.includes(first))s+=50;else s-=40;
+    if(nm===want)s+=30;else if(nm.startsWith(want)||want.startsWith(nm.split(" remaster")[0]))s+=18;else if(nm.includes(want.split(" ")[0]))s+=5;
+    const y=+(t.album.release_date||"").slice(0,4);if(y&&Math.abs(y-card[3])<=1)s+=12;
+  }
+  if(BAD.test(t.name+" "+t.album.name)&&!(card&&BAD.test(card[2])))s-=25;
+  if(t.is_playable===false)s-=100;
+  s+=Math.min(10,(t.popularity||0)/10);
+  return s;
 }
 async function resolve(c){
-  if(c.uri)return c.uri;
-  const j=await api("/search?type=track&limit=5&q="+encodeURIComponent(c.q));
-  const items=(j&&j.tracks&&j.tracks.items)||[];
-  if(!items.length)throw new Error("Niets gevonden op Spotify voor dit kaartje.");
-  // voorkeur: geen live/karaoke/cover als er een gewone versie is
-  const clean=items.find(t=>!/live|karaoke|instrumental|tribute/i.test(t.name+" "+t.album.name));
-  return(clean||items[0]).uri;
+  if(c.uri){
+    let dur=0;try{const t=await api("/tracks/"+c.uri.split(":").pop());dur=t.duration_ms;c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)}}catch(e){}
+    return{uri:c.uri,dur};
+  }
+  const qs=[];
+  if(c.card){const t=c.card[2].replace(/\s*\(.*?\)\s*/g," ").replace(/#/g,"").trim();qs.push(`track:"${t}" artist:"${c.card[1].split(/ ft\.? | & /i)[0]}"`)}
+  qs.push(c.q);
+  let best=null;
+  for(const q of qs){
+    let j;try{j=await api("/search?type=track&limit=10&market=from_token&q="+encodeURIComponent(q))}catch(e){if(e.login)throw e;continue}
+    for(const t of (j&&j.tracks&&j.tracks.items)||[]){const s=score(t,c.card);if(!best||s>best.s)best={s,t}}
+    if(best&&best.s>=60)break;
+  }
+  if(!best||best.s<-50)throw new Error("Dit nummer staat niet (meer) op Spotify in jouw land. Leg het kaartje terug en pak een nieuwe.");
+  const t=best.t;
+  c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)};
+  return{uri:t.uri,dur:t.duration_ms};
 }
 
-/* ---------- afspelen ---------- */
-let curUri=null,stopT=null,barT=null;
-async function play(uri){
+/* ================= afspelen ================= */
+let cur=null,stopT=null,tickT=null,t0=0,playing=false,offset=0;
+async function play(track,from){
   const dev=$("dev").value;
-  const q=dev?"?device_id="+encodeURIComponent(dev):"";
-  try{await api("/me/player/play"+q,{method:"PUT",body:JSON.stringify({uris:[uri],position_ms:0})})}
+  const body={uris:[track.uri],position_ms:from||0};
+  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body)})}
   catch(e){
-    if(e.status===404)throw new Error("Geen actief Spotify-apparaat. Open Spotify op je telefoon of speaker, speel kort iets af en tik op Vernieuwen.");
+    if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body)});return startTimer()}catch(e2){}}
+      throw new Error("Spotify-apparaat niet bereikbaar. Open Spotify op je telefoon of speaker, speel kort iets af en tik op ↻.")}
     if(e.status===403)throw new Error(e.reason==="PREMIUM_REQUIRED"?"Spotify Premium is nodig om afspelen te bedienen.":e.message);
     throw e;
   }
-  curUri=uri;$("state").textContent="Speelt…";$("disc").classList.add("spin");$("pause").textContent="Pauze";
-  $("rev").hidden=true;$("revBtn").hidden=false;
-  timer();
+  startTimer();
 }
-function timer(){
-  clearTimeout(stopT);clearInterval(barT);
-  const s=+LS.get("secs")||0;$("timer").hidden=!s;if(!s)return;
-  const t0=Date.now();$("bar").style.width="0";
-  barT=setInterval(()=>{$("bar").style.width=Math.min(100,(Date.now()-t0)/(s*10))+"%"},250);
-  stopT=setTimeout(()=>{clearInterval(barT);pause(true)},s*1000);
+function startTimer(){
+  playing=true;$("ring").classList.add("spin");$("state").textContent="Speelt…";$("pause").textContent="Pauze";
+  clearTimeout(stopT);clearInterval(tickT);
+  const s=+$("secsSel").value;t0=Date.now();
+  const arc=$("arc");
+  if(!s){arc.style.strokeDashoffset=653.5;$("secs").textContent="";return}
+  tickT=setInterval(()=>{const el=(Date.now()-t0)/1000;arc.style.strokeDashoffset=653.5*(1-Math.min(1,el/s));$("secs").textContent=Math.max(0,Math.ceil(s-el))+" s"},200);
+  stopT=setTimeout(()=>{clearInterval(tickT);arc.style.strokeDashoffset=0;$("secs").textContent="";pause("Tijd!");buzz([80,60,80])},s*1000);
 }
-async function pause(auto){
+async function pause(label){
+  clearTimeout(stopT);clearInterval(tickT);playing=false;
+  $("ring").classList.remove("spin");$("state").textContent=label||"Gepauzeerd";$("pause").textContent="Verder";
   try{await api("/me/player/pause",{method:"PUT"})}catch(e){}
-  clearTimeout(stopT);clearInterval(barT);
-  $("state").textContent=auto?"Tijd!":"Gepauzeerd";$("disc").classList.remove("spin");$("pause").textContent="Verder";
 }
 $("pause").onclick=async()=>{
-  if($("pause").textContent==="Pauze")return pause(false);
-  try{await api("/me/player/play",{method:"PUT"});$("state").textContent="Speelt…";$("disc").classList.add("spin");$("pause").textContent="Pauze"}catch(e){$("state").textContent=e.message}
+  if(playing)return pause();
+  try{await api("/me/player/play",{method:"PUT"});playing=true;$("ring").classList.add("spin");$("state").textContent="Speelt…";$("pause").textContent="Pauze"}catch(e){$("state").textContent="Lukt niet";}
 };
-$("restart").onclick=()=>curUri&&play(curUri).catch(e=>$("state").textContent=e.message);
-$("revBtn").onclick=async()=>{
-  try{const id=curUri.split(":").pop();const t=await api("/tracks/"+id);
-    $("rev").textContent=`${t.artists.map(a=>a.name).join(", ")} – ${t.name} (${(t.album.release_date||"").slice(0,4)})`;
-    $("rev").hidden=false;$("revBtn").hidden=true;
-  }catch(e){$("rev").textContent=e.message;$("rev").hidden=false}
-};
-$("next").onclick=async()=>{await pause(false);show("vScan");startCam()};
+$("restart").onclick=()=>cur&&play(cur.track,offset).catch(e=>$("state").textContent=e.message);
+$("jump").onclick=()=>{if(!cur)return;const d=cur.track.dur||200000;offset=Math.min(d-30000,offset+Math.max(20000,d*.2));play(cur.track,Math.max(0,offset)).catch(e=>$("state").textContent=e.message)};
 
-/* ---------- camera + QR ---------- */
-let stream=null,raf=null,busy=false;
+function revealCard(){
+  const c=cur.c,card=c.card,m=c.meta||{};
+  const year=card?card[3]:m.year,artist=card?card[1]:m.artist,title=card?card[2]:m.title;
+  const r=$("rev");r.textContent="";
+  r.style.background=DEC[Math.floor(year/10)*10]||"#444";
+  const mk=(cls,txt)=>{const d=document.createElement("div");d.className=cls;d.textContent=txt;r.append(d)};
+  mk("a",artist||"Onbekend");mk("y",year||"?");mk("t",title||"");
+  mk("n",card?`Snob 2000 · #${card[0]}`:"Jaar volgens Spotify");
+  r.hidden=false;$("revBtn").hidden=true;buzz(40);
+  const g=game();
+  if(g&&g.on){$("judge").hidden=false;$("bonus").hidden=false;$("next").hidden=true}
+}
+$("revBtn").onclick=revealCard;
+
+/* ================= spel ================= */
+const game=()=>J.get("game");
+const saveGame=g=>{J.set("game",g);drawBoard()};
+function drawBoard(){
+  const g=game(),b=$("board");
+  const on=g&&g.on&&view!=="vSetup";
+  b.hidden=!on;$("turn").hidden=!(g&&g.on);
+  if(!on)return;
+  b.textContent="";
+  g.ps.forEach((p,i)=>{
+    const d=document.createElement("div");d.className="pl"+(i===g.turn?" on":"");
+    const n=document.createElement("b");n.textContent=p.n;
+    const s=document.createElement("span");s.textContent=`${p.c}/${g.goal}`+(p.t?` · ${p.t} fiche${p.t>1?"s":""}`:"");
+    const pips=document.createElement("div");pips.className="pips";
+    for(let k=0;k<g.goal;k++){const x=document.createElement("i");if(k<p.c)x.className="f";pips.append(x)}
+    d.append(n,s,pips);b.append(d);
+  });
+  $("turnName").textContent=g.ps[g.turn].n;
+  const act=b.children[g.turn];if(act)act.scrollIntoView({block:"nearest",inline:"center"});
+}
+let draft=null;
+function drawNames(){
+  const w=$("names");w.textContent="";
+  draft.forEach((n,i)=>{
+    const r=document.createElement("div");r.className="nm";
+    const inp=document.createElement("input");inp.value=n;inp.setAttribute("aria-label","Naam speler "+(i+1));inp.oninput=()=>draft[i]=inp.value;
+    r.append(inp);
+    if(draft.length>1){const x=document.createElement("button");x.className="ghost";x.textContent="×";x.setAttribute("aria-label","Verwijder speler");x.onclick=()=>{draft.splice(i,1);drawNames()};r.append(x)}
+    w.append(r);
+  });
+}
+$("gameBtn").onclick=()=>{
+  const g=game();draft=g&&g.ps?g.ps.map(p=>p.n):["Speler 1","Speler 2"];
+  if(g&&g.goal)$("goal").value=String(g.goal);
+  $("gameReset").hidden=!(g&&g.on);drawNames();show("vGame");
+};
+$("addp").onclick=()=>{if(draft.length<10){draft.push("Speler "+(draft.length+1));drawNames()}};
+$("gameStart").onclick=()=>{
+  const old=game();const names=draft.map((n,i)=>n.trim()||"Speler "+(i+1));
+  const same=old&&old.on&&old.ps&&old.ps.length===names.length&&old.goal===+$("goal").value;
+  const ps=names.map((n,i)=>({n,c:same?old.ps[i].c:1,t:same?old.ps[i].t:0}));
+  saveGame({on:true,ps,goal:+$("goal").value,turn:same?old.turn:0});show("vScan");
+};
+$("gameOff").onclick=()=>{const g=game();if(g){g.on=false;saveGame(g)}show("vScan")};
+$("gameReset").onclick=()=>{const g=game();g.ps.forEach(p=>{p.c=1;p.t=0});g.turn=0;saveGame(g);show("vScan")};
+function judge(ok){
+  const g=game();const p=g.ps[g.turn];
+  if(ok)p.c++;
+  if(p.c>=g.goal){saveGame(g);pause();$("winName").textContent=p.n+" wint!";$("winTxt").textContent=`Als eerste ${g.goal} kaarten op een rij. Snobbiger wordt het niet.`;show("vWin");buzz([60,40,60,40,200]);return}
+  g.turn=(g.turn+1)%g.ps.length;saveGame(g);
+  nextCard();
+}
+$("right").onclick=()=>judge(true);$("wrong").onclick=()=>judge(false);
+$("bonus").onclick=()=>{const g=game();const p=g.ps[g.turn];p.t=(p.t||0)+1;saveGame(g);$("bonus").hidden=true;buzz(30)};
+$("again").onclick=()=>{const g=game();g.ps.forEach(p=>{p.c=1;p.t=0});g.turn=0;saveGame(g);show("vScan")};
+
+/* ================= camera + QR ================= */
+let stream=null,raf=null,busy=false,detector=null,torchOn=false,lastScan="";
 const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+(async()=>{try{if("BarcodeDetector" in window&&(await BarcodeDetector.getSupportedFormats()).includes("qr_code"))detector=new BarcodeDetector({formats:["qr_code"]})}catch(e){}})();
 async function startCam(){
   err("");
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}
-  catch(e){err("Geen toegang tot de camera. Sta camera-toegang toe voor deze site.");return}
-  const v=$("video");v.srcObject=stream;await v.play();
-  $("cam").hidden=false;$("camStop").hidden=false;$("scan").disabled=true;
-  busy=false;tick();
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}},audio:false})}
+  catch(e){err("Geen toegang tot de camera. Sta camera-toegang toe voor deze site (Instellingen → Safari → Camera).");return}
+  const v=$("video");v.srcObject=stream;try{await v.play()}catch(e){}
+  $("cam").hidden=false;$("scan").hidden=true;$("cam").classList.remove("hit");$("camHint").textContent="Richt op de QR-code";
+  const tr=stream.getVideoTracks()[0];const caps=tr.getCapabilities?tr.getCapabilities():{};
+  $("torch").hidden=!caps.torch;torchOn=false;$("torch").classList.remove("on");
+  busy=false;lastScan="";tick();
 }
 function stopCam(){
-  cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
-  $("cam").hidden=true;$("camStop").hidden=true;$("scan").disabled=false;
+  cancelAnimationFrame(raf);raf=null;
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  $("cam").hidden=true;$("scan").hidden=false;
 }
-function tick(){
-  const v=$("video");
+$("torch").onclick=async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]});$("torch").classList.toggle("on",torchOn)}catch(e){}};
+$("camClose").onclick=stopCam;
+let lastT=0;
+async function tick(){
   if(!stream)return;
-  if(v.readyState>=2&&!busy){
-    const w=480,h=Math.round(v.videoHeight/v.videoWidth*w)||640;
-    cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);
-    const code=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});
-    if(code&&code.data){busy=true;handle(code.data);}
-  }
   raf=requestAnimationFrame(tick);
+  const v=$("video"),now=performance.now();
+  if(busy||v.readyState<2||now-lastT<120)return;
+  lastT=now;
+  let data=null;
+  try{
+    if(detector){const r=await detector.detect(v);if(r[0])data=r[0].rawValue}
+    else{
+      const vw=v.videoWidth,vh=v.videoHeight,side=Math.min(vw,vh)*.8,sx=(vw-side)/2,sy=(vh-side)/2,S=520;
+      cv.width=S;cv.height=S;cx.drawImage(v,sx,sy,side,side,0,0,S,S);
+      const code=jsQR(cx.getImageData(0,0,S,S).data,S,S,{inversionAttempts:"dontInvert"});if(code)data=code.data;
+    }
+  }catch(e){}
+  if(data&&!busy&&stream)handle(data);
 }
 async function handle(txt){
+  busy=true;
   const c=parse(txt);
-  if(!c){$("camHint").textContent="Dit is geen Spotify-kaartje";setTimeout(()=>{$("camHint").textContent="Richt op de QR-code";busy=false},1500);return}
-  if(navigator.vibrate)navigator.vibrate(60);
-  $("camHint").textContent="Gevonden, even zoeken…";
-  try{const uri=await resolve(c);await play(uri);stopCam();show("vPlay");$("camHint").textContent="Richt op de QR-code"}
-  catch(e){stopCam();err(e.message);$("camHint").textContent="Richt op de QR-code"}
+  if(!c){$("camHint").textContent="Dit is geen Spotify-kaartje";setTimeout(()=>{if(stream){$("camHint").textContent="Richt op de QR-code";busy=false}},1400);return}
+  buzz(50);$("cam").classList.add("hit");$("camHint").textContent="Gevonden…";
+  await go(c);
 }
-$("scan").onclick=startCam;$("camStop").onclick=stopCam;
+async function go(c){
+  try{
+    const track=await resolve(c);
+    const d=track.dur||0;
+    offset=($("randStart").checked&&d>90000)?Math.round(d*(0.18+Math.random()*0.3)):0;
+    await play(track,offset);
+    cur={c,track};
+    $("rev").hidden=true;$("revBtn").hidden=false;$("judge").hidden=true;$("bonus").hidden=true;$("next").hidden=false;
+    show("vPlay");
+  }catch(e){stopCam();if(!e.login)err(e.message)}
+  finally{busy=false}
+}
+$("scan").onclick=()=>{wakeLock();startCam()};
+$("manual").onsubmit=e=>{e.preventDefault();const c=parse($("manualIn").value);if(!c){err("Onbekend kaartnummer.");return}$("manualIn").value="";go(c)};
+function nextCard(){pause("");show("vScan");startCam()}
+$("next").onclick=nextCard;
 
-/* ---------- start ---------- */
-$("login").onclick=()=>login().catch(e=>alert(e.message));
-$("setBtn").onclick=()=>{stopCam();show("vSetup")};
+/* ================= instellingen ================= */
+$("setBtn").onclick=()=>show(view==="vSet"?"vScan":"vSet");
+$("setClose").onclick=()=>{show("vScan");loadDevices(true)};
+$("logout").onclick=()=>{for(const k of["at","rt","exp","ver"])LS.set(k,null);show("vSetup")};
+$("login").onclick=()=>login().catch(e=>err(e.message,"setupErr"));
+
+/* ================= start ================= */
 (async()=>{
   const p=new URLSearchParams(location.search);
   if(p.get("code")){
-    try{await token({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIRECT,client_id:LS.get("cid"),code_verifier:LS.get("ver")})}
-    catch(e){show("vSetup");err(e.message)}
+    try{await token({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIRECT,client_id:LS.get("cid")||DEFAULT_CID,code_verifier:LS.get("ver")})}
+    catch(e){history.replaceState(null,"",REDIRECT);show("vSetup");err(e.message,"setupErr");return}
     history.replaceState(null,"",REDIRECT);
-  }
-  if(p.get("error")){show("vSetup");return}
-  if(LS.get("rt")||LS.get("at")){show("vScan");loadDevices()}else show("vSetup");
+  }else if(p.get("error")){history.replaceState(null,"",REDIRECT);show("vSetup");err("Inloggen geannuleerd.","setupErr");return}
+  if(LS.get("rt")||LS.get("at")){show("vScan");loadDevices(true);wakeLock()}else show("vSetup");
 })();
 }
 </script>
