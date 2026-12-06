@@ -44,6 +44,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
 .switch input:checked{background:var(--acc)}.switch input:checked::after{left:25px}
 .err{background:#3a1520;border:1px solid #7a2b3d;color:#ffd7de;border-radius:12px;padding:12px;font-size:15px}
 .note{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;background:#3a1520;border:1px solid #7a2b3d;color:#ffd7de;border-radius:14px;padding:14px 16px;font-size:15px;box-shadow:0 10px 30px #000a;z-index:9}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
@@ -192,6 +193,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
   <p class="mut">Tip: zet de app op je beginscherm (Deel → Zet op beginscherm), dan opent hij schermvullend.</p>
 </section>
 
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <p class="mut" style="margin-top:auto;text-align:center;font-size:12px">Snob 2000 · 2025 · <span id="ncards"></span> kaarten · geen trackers</p>
 </main>
 
@@ -10323,6 +10325,9 @@ const VIEWS=["vSetup","vScan","vPlay","vGame","vWin","vSet"];
 let view="vScan";
 function show(v){view=v;for(const id of VIEWS)$(id).hidden=id!==v;drawBoard();if(v!=="vScan")stopCam()}
 const err=(m,id="err")=>{const e=$(id);e.textContent=m||"";e.hidden=!m};
+let toastT=null;
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=!m;clearTimeout(toastT);if(m){buzz(30);toastT=setTimeout(()=>t.hidden=true,6000)}}
+$("toast").onclick=()=>$("toast").hidden=true;
 const buzz=ms=>{if($("vib").checked&&navigator.vibrate)navigator.vibrate(ms)};
 
 $("ncards").textContent=Object.keys(DECKS).length+" stapels · "+total;
@@ -10432,13 +10437,13 @@ async function resolve(c){
   const qs=[];
   if(c.card){const t=c.card.t.replace(/\s*\(.*?\)\s*/g," ").replace(/[#"]/g,"").trim()||c.card.t.replace(/[()"#]/g,"");qs.push(`track:"${t}" artist:"${c.card.a.split(/ ft\.? | & | vs\.? | with /i)[0].replace(/"/g,"")}"`)}
   qs.push(c.q);
+  // beide zoekopdrachten tegelijk: scheelt een volle seconde
+  const res=await Promise.allSettled(qs.map(q=>api("/search?type=track&limit=10&market=from_token&q="+encodeURIComponent(q))));
+  const loginErr=res.find(r=>r.status==="rejected"&&r.reason&&r.reason.login);if(loginErr)throw loginErr.reason;
   let best=null;
-  for(const q of qs){
-    let j;try{j=await api("/search?type=track&limit=10&market=from_token&q="+encodeURIComponent(q))}catch(e){if(e.login)throw e;continue}
-    for(const t of (j&&j.tracks&&j.tracks.items)||[]){const s=score(t,c.card);if(!best||s>best.s)best={s,t}}
-    if(best&&best.s>=60)break;
-  }
-  if(!best||best.s<-50)throw new Error("Dit nummer staat niet (meer) op Spotify in jouw land. Leg het kaartje terug en pak een nieuwe.");
+  for(const r of res)if(r.status==="fulfilled")for(const t of (r.value&&r.value.tracks&&r.value.tracks.items)||[]){const sc=score(t,c.card);if(!best||sc>best.s)best={s:sc,t}}
+  if(!best&&res.every(r=>r.status==="rejected"))throw res[0].reason;
+  if(!best||best.s<-50)throw Object.assign(new Error("Dit nummer staat niet (meer) op Spotify in jouw land. Leg het kaartje terug en pak een nieuwe."),{notFound:true});
   const t=best.t;
   c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)};
   return{uri:t.uri,dur:t.duration_ms};
@@ -10595,29 +10600,74 @@ async function handle(txt){
   buzz(50);$("cam").classList.add("hit");$("camHint").textContent="Gevonden…";
   await go(c);
 }
+let mode="scan",going=false,pre=null;
+function setLoading(on,txt){
+  going=on;
+  for(const id of["drawBtn","scan","next"])$(id).disabled=on;
+  $("drawBtn").textContent=on?(txt||"Even zoeken…"):"Trek zonder kaartje";
+  if(view==="vPlay"&&on){$("state").textContent=txt||"Volgende…";$("ring").classList.remove("spin")}
+}
+async function start(c,track){
+  const d=track.dur||0;
+  offset=($("randStart").checked&&d>90000)?Math.round(d*(0.18+Math.random()*0.3)):0;
+  await play(track,offset);
+  cur={c,track};markPlayed(c.card);
+  $("rev").hidden=true;$("revBtn").hidden=false;$("judge").hidden=true;$("bonus").hidden=true;$("next").hidden=false;
+  $("next").textContent=mode==="draw"?"Volgende trekken":"Volgend kaartje scannen";
+  show("vPlay");
+}
 async function go(c){
-  try{
-    const track=await resolve(c);
-    const d=track.dur||0;
-    offset=($("randStart").checked&&d>90000)?Math.round(d*(0.18+Math.random()*0.3)):0;
-    await play(track,offset);
-    cur={c,track};markPlayed(c.card);
-    $("rev").hidden=true;$("revBtn").hidden=false;$("judge").hidden=true;$("bonus").hidden=true;$("next").hidden=false;
-    show("vPlay");
-  }catch(e){stopCam();if(!e.login)err(e.message)}
-  finally{busy=false}
+  if(going)return;mode="scan";setLoading(true,"Even zoeken…");
+  try{await start(c,await resolve(c))}
+  catch(e){stopCam();if(!e.login)toast(e.message)}
+  finally{busy=false;setLoading(false)}
 }
 $("scan").onclick=()=>{wakeLock();startCam()};
-$("manual").onsubmit=e=>{e.preventDefault();const c=parse($("manualDeck").value+"-"+$("manualIn").value.trim());if(!c){err("Onbekend kaartnummer in deze stapel.");return}$("manualIn").value="";go(c)};
+$("manual").onsubmit=e=>{e.preventDefault();const c=parse($("manualDeck").value+"-"+$("manualIn").value.trim());if(!c){toast("Onbekend kaartnummer in deze stapel.");return}$("manualIn").value="";go(c)};
 function markPlayed(card){if(!card)return;const p=J.get("played")||{};const a=p[card.d]||[];if(!a.includes(card.n))a.push(card.n);p[card.d]=a;J.set("played",p);drawInfo()}
-$("drawBtn").onclick=()=>{
-  const d=$("drawDeck").value,deck=DECKS[d];const p=J.get("played")||{};let played=p[d]||[];
-  let left=deck.cards.filter(c=>!played.includes(c[0]));
-  if(!left.length){p[d]=[];J.set("played",p);left=deck.cards;err("");}
-  const c=left[Math.floor(Math.random()*left.length)];const card=byKey.get(d+"-"+c[0]);
-  wakeLock();go({q:card.q,card});
-};
-function nextCard(){pause("");show("vScan");startCam()}
+
+/* ---- trekken zonder kaartje ---- */
+function pick(d,exclude=[]){
+  const p=J.get("played")||{};let played=p[d]||[];
+  let left=DECKS[d].cards.filter(c=>!played.includes(c[0])&&!exclude.includes(c[0]));
+  if(!left.length){p[d]=[];J.set("played",p);drawInfo();left=DECKS[d].cards.filter(c=>!exclude.includes(c[0]));toast(`Alle ${DECKS[d].name}-nummers gehad. De stapel is opnieuw geschud.`)}
+  const c=left[Math.floor(Math.random()*left.length)];
+  return byKey.get(d+"-"+c[0]);
+}
+async function findPlayable(d,exclude=[]){
+  // probeer tot 4 kaarten; een nummer dat niet op Spotify staat wordt overgeslagen
+  for(let i=0;i<4;i++){
+    const card=pick(d,exclude),c={q:card.q,card};
+    try{return{c,track:await resolve(c)}}
+    catch(e){if(!e.notFound)throw e;exclude.push(card.n);markPlayed(card)}
+  }
+  throw new Error("Kon geen speelbaar nummer vinden. Controleer je internetverbinding.");
+}
+function prefetch(){
+  if(mode!=="draw"||!cur||!cur.c.card)return;
+  const d=cur.c.card.d;
+  pre={d,p:findPlayable(d,[cur.c.card.n])};
+  pre.p.catch(()=>{});
+}
+async function draw(){
+  if(going)return;
+  const d=$("drawDeck").value;
+  mode="draw";wakeLock();err("");setLoading(true,"Even zoeken…");
+  try{
+    let r=null;
+    if(pre&&pre.d===d){try{r=await pre.p}catch(e){}}
+    pre=null;
+    if(!r)r=await findPlayable(d);
+    await start(r.c,r.track);
+    prefetch();
+  }catch(e){if(!e.login)toast(e.message)}
+  finally{setLoading(false)}
+}
+$("drawBtn").onclick=draw;
+async function nextCard(){
+  if(mode==="draw"){draw();return}
+  await pause("");show("vScan");startCam();
+}
 $("next").onclick=nextCard;
 
 /* ================= instellingen ================= */
