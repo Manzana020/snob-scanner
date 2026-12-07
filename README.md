@@ -10,6 +10,7 @@ Live: https://manzana020.github.io/snob-scanner/
 | Snob 2000 (editie 2025, top 100) | 98 | `kaartjes.pdf` (QR = Spotify-zoeklink) |
 | Rock 1964–2025 | 108 | `kaartjes-rock.pdf` |
 | House 1986–2023 | 86 | `kaartjes-house.pdf` |
+| Top 2000 (selectie uit editie 2025) | 103 | `kaartjes-top2000.pdf` |
 | Disco · italo · space · nu-disco | 89 | `kaartjes-disco.pdf` |
 
 Genrekaartjes hebben een QR-link naar de app (`#rock-12`), dus ook de gewone
