@@ -297,6 +297,8 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
   <label>Moeilijkheid bij trekken<select id="lvl"><option value="3">Alles</option><option value="2">Zonder kenners-nummers</option><option value="1">Alleen bekende nummers</option></select></label>
   <label class="switch">Scherm aan houden<input type="checkbox" id="wake"></label>
   <label class="switch">Trillen<input type="checkbox" id="vib"></label>
+  <label class="switch">Powermuziek<input type="checkbox" id="pwMusic"></label>
+  <p class="mut" style="margin-top:-8px">Een gespeelde power laat 15 seconden zijn eigen nummer horen. Daarna gaat het raadnummer verder.</p>
   <div class="row"><button class="ghost" id="resetPlayed">Stapels opnieuw schudden</button><button class="ghost" id="logout">Uitloggen</button></div>
   <button id="setClose">Klaar</button>
   <p class="mut">Tip: zet de app op je beginscherm (Deel → Zet op beginscherm), dan opent hij schermvullend.</p>
@@ -314,13 +316,20 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .sheet{background:var(--panel);width:100%;max-width:540px;max-height:90dvh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px;animation:up .25s ease-out;border:1px solid var(--line);border-bottom:0}
 .shd{display:flex;justify-content:space-between;align-items:center;gap:10px}.shd .icon{flex:none}
 .pc{--c:#e11d48;background:linear-gradient(135deg,#ffffff24,transparent 45%),var(--c);color:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:5px;box-shadow:0 10px 24px #0007;text-align:center;cursor:pointer}
-.pc .hd{display:flex;justify-content:space-between;font:10px var(--disp);letter-spacing:.05em;text-align:left;opacity:.95}
-.pc .hd i{color:#ffd23f;font-style:normal}
+.pc .hd{display:flex;align-items:center;gap:5px;font:9px var(--disp);letter-spacing:.08em;text-align:left;opacity:.9}
+.pc .hd i{color:#ffd23f;font-style:normal;font-size:12px}
+.pc .art{width:100%;aspect-ratio:1;border-radius:9px;background:#0003 center/cover no-repeat;box-shadow:0 6px 14px #0006;display:grid;place-items:center;font-size:34px;color:#ffd23f}
+.pc .art.has{font-size:0}
 .pc .ti{font:19px/1.06 var(--disp);text-wrap:balance;margin-top:2px}
 .pc .ar{font-size:12px;opacity:.85}
 .pc .ru{margin-top:auto;background:#fff;color:#16131d;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.3;font-weight:500}
-.pc.mini2{width:124px;flex:none;min-height:110px;padding:9px;gap:3px}.pc.mini2 .ti{font-size:13px}.pc.mini2 .ru{display:none}.pc.mini2 .ar{font-size:10px;margin-top:auto}
-.pc.big{width:min(86vw,340px);aspect-ratio:1;margin:0 auto;cursor:default;animation:pop .45s cubic-bezier(.2,.8,.2,1.3)}.pc.big .ti{font-size:25px;margin-top:8px}
+.pc.mini2{width:118px;flex:none;padding:8px;gap:4px}.pc.mini2 .ti{font-size:12px}.pc.mini2 .ru,.pc.mini2 .hd{display:none}.pc.mini2 .ar{font-size:10px}
+.pc.big{width:min(88vw,360px);margin:0 auto;cursor:default;animation:pop .45s cubic-bezier(.2,.8,.2,1.3);padding:14px;gap:8px}
+.pc.big .top{display:grid;grid-template-columns:42% 1fr;gap:12px;align-items:center;text-align:left}
+.pc.big .ti{font-size:22px;margin:0}.pc.big .ar{font-size:13px;margin-top:4px}
+.pc.big .ru{font-size:16px;padding:12px 14px}
+.stage{text-align:center;display:grid;gap:12px}.stage .now{font-size:13px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:8px}
+.stage .now .eq{height:14px}.stage .now .eq i{width:3px;animation:eq .9s ease-in-out infinite alternate}
 .hand{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.hand::-webkit-scrollbar{display:none}
 .prow{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .prow .h{display:flex;align-items:center;gap:10px;font-weight:700}
@@ -10448,7 +10457,7 @@ const DECKS={"snob":{"name":"Snob 2000","sub":"editie 2025","cards":[[1,"Bettie 
 const DEFAULT_CID="e825d8b3b6b0479db21824fa0e6f8252";
 const DEC={1950:"#6b4f3a",1960:"#7a2e8e",1970:"#c2410c",1980:"#0e7490",1990:"#15803d",2000:"#1d4ed8",2010:"#be123c",2020:"#a16207"};
 const DECKCOL={snob:"#ff4f6d",rock:"#e8443a",house:"#22a6b8",top2000:"#e0a21a",disco:"#a855f7",mix:"#f4efe6"};
-const PW={"cats":{"gemeen":{"name":"Gemeen","col":"#e11d48"},"bluf":{"name":"Gokken & bluffen","col":"#7c3aed"},"vernederen":{"name":"Vernederen","col":"#db2777"},"drank":{"name":"Drank","col":"#b45309"},"verdediging":{"name":"Verdediging","col":"#0891b2"}},"powers":[{"id":"dust","cat":"gemeen","n":1,"t":"Another One Bites the Dust","a":"Queen","r":"Kies een kaart uit de tijdlijn van een tegenstander. Die gaat op de aflegstapel."},{"id":"sabotage","cat":"gemeen","n":1,"t":"Sabotage","a":"Beastie Boys","r":"Jij bepaalt deze beurt waar een tegenstander zijn kaart legt. Hij mag niks zeggen."},{"id":"takeonme","cat":"gemeen","n":1,"t":"Take On Me","a":"a-ha","r":"Ruil je hele tijdlijn met die van een tegenstander. Alleen als je achterstaat."},{"id":"bloed","cat":"gemeen","n":1,"t":"Bloed, zweet en tranen","a":"André Hazes","r":"Een tegenstander geeft jou een kaart uit zijn tijdlijn. Hij kiest zelf welke."},{"id":"pressure","cat":"gemeen","n":1,"t":"Under Pressure","a":"Queen & David Bowie","r":"Een tegenstander heeft deze beurt maar 10 seconden om te leggen. Te laat is fout."},{"id":"stay","cat":"bluf","n":1,"t":"Should I Stay or Should I Go","a":"The Clash","r":"Speel vóór het omdraaien. Goed: je krijgt er nog een kaart bij. Fout: je verliest ook je nieuwste kaart."},{"id":"pretender","cat":"bluf","n":1,"t":"The Great Pretender","a":"Freddie Mercury","r":"Na het leggen van een tegenstander kijk jij als enige en zegt goed of fout. Liegen mag. Roept hij terecht 'gelogen!', dan verlies jij een kaart. Onterecht: hij verliest er een."},{"id":"gelooft","cat":"bluf","n":1,"t":"Zij gelooft in mij","a":"André Hazes","r":"Wijs een speler aan die jouw kaart legt. Goed: de kaart is voor jou. Fout: hij verliest een kaart."},{"id":"bohemian","cat":"vernederen","n":1,"t":"Bohemian Rhapsody","a":"Queen","r":"Een tegenstander zingt of neuriet eerst mee met het nummer. Pas daarna mag hij leggen."},{"id":"dancing","cat":"vernederen","n":1,"t":"Dancing Queen","a":"ABBA","r":"Een tegenstander danst tot hij zijn kaart heeft gelegd. Stopt hij eerder, dan is zijn kaart fout."},{"id":"hello","cat":"vernederen","n":1,"t":"Hello","a":"Adele","r":"Een tegenstander moet ook de artiest noemen. Weet hij die niet, dan telt zijn kaart niet."},{"id":"pints","cat":"drank","n":1,"t":"Two Pints of Lager","a":"Splodgenessabounds","r":"Een tegenstander is tot jouw volgende beurt de ober. Hij schenkt voor iedereen bij."},{"id":"happyhour","cat":"drank","n":2,"t":"Happy Hour","a":"The Housemartins","r":"Twee rondes lang neemt iedereen die een kaart fout legt een slok."},{"id":"glass","cat":"drank","n":1,"t":"Raise Your Glass","a":"P!nk","r":"Een tegenstander houdt eerst een toost op jou. Pas daarna mag hij leggen."},{"id":"karma","cat":"verdediging","n":2,"t":"Karma Chameleon","a":"Culture Club","r":"Speel als er een power tegen jou wordt gespeeld. Die power geldt nu voor wie hem speelde."},{"id":"kryptonite","cat":"verdediging","n":2,"t":"Kryptonite","a":"3 Doors Down","r":"Speel op elk moment. Alle powers vervallen tot het eind van de ronde, ook de power die net gespeeld wordt."},{"id":"ice","cat":"verdediging","n":1,"t":"Ice Ice Baby","a":"Vanilla Ice","r":"Je tijdlijn is twee rondes bevroren. Niemand kan er kaarten uit halen of ruilen."},{"id":"stayin","cat":"verdediging","n":2,"t":"Stayin' Alive","a":"Bee Gees","r":"Speel als je fout zat. Je houdt de kaart toch en legt hem op de juiste plek."},{"id":"timeafter","cat":"verdediging","n":1,"t":"Time After Time","a":"Cyndi Lauper","r":"Speel vóór het omdraaien. Kies twee plekken: klopt er één, dan is de kaart goed."},{"id":"dontstop","cat":"verdediging","n":1,"t":"Don't Stop Me Now","a":"Queen","r":"Speel vóór het omdraaien. Leg je goed, dan ben je meteen nog een keer aan de beurt."}]};const PWBY=Object.fromEntries(PW.powers.map(p=>[p.id,p]));
+const PW={"cats":{"gemeen":{"name":"Gemeen","col":"#e11d48"},"bluf":{"name":"Gokken & bluffen","col":"#7c3aed"},"vernederen":{"name":"Vernederen","col":"#db2777"},"drank":{"name":"Drank","col":"#b45309"},"verdediging":{"name":"Verdediging","col":"#0891b2"}},"powers":[{"id":"dust","cat":"gemeen","n":1,"t":"Another One Bites the Dust","a":"Queen","r":"Kies een kaart uit de tijdlijn van een tegenstander. Die gaat op de aflegstapel.","sp":"1KPuohcXPmJYQfdyg9zKmR","ms":214653,"img":"a4e6eac83c0fe38bf682f643"},{"id":"sabotage","cat":"gemeen","n":1,"t":"Sabotage","a":"Beastie Boys","r":"Jij bepaalt deze beurt waar een tegenstander zijn kaart legt. Hij mag niks zeggen."},{"id":"takeonme","cat":"gemeen","n":1,"t":"Take On Me","a":"a-ha","r":"Ruil je hele tijdlijn met die van een tegenstander. Alleen als je achterstaat.","sp":"2WfaOiMkCvy7F5fcp2zZ8L","ms":225280,"img":"e8dd4db47e7177c63b0b7d53"},{"id":"bloed","cat":"gemeen","n":1,"t":"Bloed, zweet en tranen","a":"André Hazes","r":"Een tegenstander geeft jou een kaart uit zijn tijdlijn. Hij kiest zelf welke."},{"id":"pressure","cat":"gemeen","n":1,"t":"Under Pressure","a":"Queen & David Bowie","r":"Een tegenstander heeft deze beurt maar 10 seconden om te leggen. Te laat is fout.","sp":"2nrG5UtAcqXbYttu7MXP1p","ms":246265,"img":"44c0a9843fac69db4d56d14e"},{"id":"stay","cat":"bluf","n":1,"t":"Should I Stay or Should I Go","a":"The Clash","r":"Speel vóór het omdraaien. Goed: je krijgt er nog een kaart bij. Fout: je verliest ook je nieuwste kaart.","sp":"39shmbIHICJ2Wxnk1fPSdz","ms":188987,"img":"280b72ca76b4734debfc190e"},{"id":"pretender","cat":"bluf","n":1,"t":"The Great Pretender","a":"Freddie Mercury","r":"Na het leggen van een tegenstander kijk jij als enige en zegt goed of fout. Liegen mag. Roept hij terecht 'gelogen!', dan verlies jij een kaart. Onterecht: hij verliest er een.","sp":"0MMlLXmx1U6YjfLyKeRLZK","ms":206001,"img":"4f27ae739d2040962d8b4c4f"},{"id":"gelooft","cat":"bluf","n":1,"t":"Zij gelooft in mij","a":"André Hazes","r":"Wijs een speler aan die jouw kaart legt. Goed: de kaart is voor jou. Fout: hij verliest een kaart."},{"id":"bohemian","cat":"vernederen","n":1,"t":"Bohemian Rhapsody","a":"Queen","r":"Een tegenstander zingt of neuriet eerst mee met het nummer. Pas daarna mag hij leggen.","sp":"2JiDi0qAXsPwhPqA2qaKGt","ms":354321,"img":"fdab4a163ab9f6db72c952ee"},{"id":"dancing","cat":"vernederen","n":1,"t":"Dancing Queen","a":"ABBA","r":"Een tegenstander danst tot hij zijn kaart heeft gelegd. Stopt hij eerder, dan is zijn kaart fout."},{"id":"hello","cat":"vernederen","n":1,"t":"Hello","a":"Adele","r":"Een tegenstander moet ook de artiest noemen. Weet hij die niet, dan telt zijn kaart niet."},{"id":"pints","cat":"drank","n":1,"t":"Two Pints of Lager","a":"Splodgenessabounds","r":"Een tegenstander is tot jouw volgende beurt de ober. Hij schenkt voor iedereen bij.","sp":"0oQUnco6PMQ8R1UURsG6CC","ms":133360,"img":"7517c4dc1928fdffdfc1f772"},{"id":"happyhour","cat":"drank","n":2,"t":"Happy Hour","a":"The Housemartins","r":"Twee rondes lang neemt iedereen die een kaart fout legt een slok."},{"id":"glass","cat":"drank","n":1,"t":"Raise Your Glass","a":"P!nk","r":"Een tegenstander houdt eerst een toost op jou. Pas daarna mag hij leggen.","sp":"1gv4xPanImH17bKZ9rOveR","ms":202960,"img":"6f3451faa271fbe470685f34"},{"id":"karma","cat":"verdediging","n":2,"t":"Karma Chameleon","a":"Culture Club","r":"Speel als er een power tegen jou wordt gespeeld. Die power geldt nu voor wie hem speelde.","img":"0703953376913aa4a72f2fef"},{"id":"kryptonite","cat":"verdediging","n":2,"t":"Kryptonite","a":"3 Doors Down","r":"Speel op elk moment. Alle powers vervallen tot het eind van de ronde, ook de power die net gespeeld wordt."},{"id":"ice","cat":"verdediging","n":1,"t":"Ice Ice Baby","a":"Vanilla Ice","r":"Je tijdlijn is twee rondes bevroren. Niemand kan er kaarten uit halen of ruilen."},{"id":"stayin","cat":"verdediging","n":2,"t":"Stayin' Alive","a":"Bee Gees","r":"Speel als je fout zat. Je houdt de kaart toch en legt hem op de juiste plek."},{"id":"timeafter","cat":"verdediging","n":1,"t":"Time After Time","a":"Cyndi Lauper","r":"Speel vóór het omdraaien. Kies twee plekken: klopt er één, dan is de kaart goed.","sp":"7o9uu2GDtVDr9nsR7ZRN73","ms":245529,"img":"ce023ce7dfdd5199bcdfd5a1"},{"id":"dontstop","cat":"verdediging","n":1,"t":"Don't Stop Me Now","a":"Queen","r":"Speel vóór het omdraaien. Leg je goed, dan ben je meteen nog een keer aan de beurt.","sp":"1NHWG8zxSEypSRF3UufrnO","ms":209391,"img":"6c03b757ece416e014feef5e"}]};const PWBY=Object.fromEntries(PW.powers.map(p=>[p.id,p]));
 const PCOL=["#ff4f6d","#22a6b8","#e0a21a","#a855f7","#2bb673","#e8443a","#3b82f6","#ec4899","#84cc16","#f97316"];
 const MARKET=(((navigator.language||"").split("-")[1]||"NL").toUpperCase().match(/^[A-Z]{2}$/)||["NL"])[0];
 const LEVEL=["","voor iedereen","voor liefhebbers","voor kenners"];
@@ -10467,7 +10476,7 @@ const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return nul
 const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const VERSION="202612081734";
+const VERSION="202612081741";
 const decCol=y=>DEC[Math.floor(y/10)*10]||"#444";
 const deckName=d=>d==="mix"?"Alles door elkaar":DECKS[d].name;
 function setDeckColor(d){document.documentElement.style.setProperty("--deck",d==="mix"?"#ff4f6d":DECKCOL[d]||"#ff4f6d")}
@@ -10500,6 +10509,7 @@ $("lvl").value=LS.get("lvl")||"3";$("lvl").onchange=e=>{LS.set("lvl",e.target.va
 $("secsSel").onchange=e=>LS.set("secs",e.target.value);
 $("randStart").onchange=e=>LS.set("rand",e.target.checked?"1":"0");
 $("vib").onchange=e=>LS.set("vib",e.target.checked?"1":"0");
+$("pwMusic").checked=(LS.get("pwMusic")??"1")==="1";$("pwMusic").onchange=e=>LS.set("pwMusic",e.target.checked?"1":"0");
 $("wake").onchange=e=>{LS.set("wake",e.target.checked?"1":"0");wakeLock()};
 $("resetPlayed").onclick=()=>{J.set("played",{});drawCrate();toastOk("Alle stapels zijn opnieuw geschud.")};
 
@@ -10601,6 +10611,8 @@ function parse(txt){
   txt=txt.trim();
   let m=txt.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/)||txt.match(/spotify:track:([A-Za-z0-9]{22})/);
   if(m)return{uri:"spotify:track:"+m[1]};
+  m=txt.match(/(?:^|#)pw-(\d{1,3})\s*$/i);
+  if(m&&PW.powers[+m[1]-1])return{pw:PW.powers[+m[1]-1].id};
   m=txt.match(/(?:^|#)([a-z][a-z0-9]*)-(\d{1,4})\s*$/i);
   if(m&&byKey.has(m[1].toLowerCase()+"-"+(+m[2]))){const c=byKey.get(m[1].toLowerCase()+"-"+(+m[2]));return{q:c.q,card:c}}
   m=txt.match(/open\.spotify\.com\/search\/([^?#]+)/);
@@ -10803,13 +10815,62 @@ function pwEarn(g,p){
   if(!g.pw)return;const m=Math.floor((p.c-1)/3);
   if(m>(p.e||0)){p.e=m;p.h=p.h||[];if(p.h.length<3){const id=pwDraw(g);if(id){p.h.push(id);setTimeout(()=>toastOk(`⚡ ${p.n} krijgt een power: ${PWBY[id].t}`),900)}}}
 }
+const PWC=J.get("pwTracks")||{};
+const pwImg=id=>{const p=PWBY[id];return p.img?"https://i.scdn.co/image/ab67616d00001e02"+p.img:(PWC[id]&&PWC[id].img)||null};
 function pcEl(id,cls){
   const p=PWBY[id],c=PW.cats[p.cat];const b=el("div","pc "+(cls||""));b.style.setProperty("--c",c.col);
-  const hd=el("div","hd");hd.append(el("span","",c.name.toUpperCase()),el("i","","⚡"));
-  b.append(hd,el("div","ti","“"+p.t+"”"),el("div","ar",p.a),el("div","ru",p.r));return b;
+  const art=el("div","art","⚡");const im=pwImg(id);if(im){art.style.backgroundImage=`url("${im}")`;art.classList.add("has")}
+  art.setAttribute("aria-hidden","true");
+  const ti=el("div","ti","“"+p.t+"”"),ar=el("div","ar",p.a),ru=el("div","ru",p.r);
+  if(cls==="big"){const hd=el("div","hd");hd.append(el("i","","⚡"),el("span","","SUPER POWER"));const top=el("div","top"),tx=el("div");tx.append(ti,ar);top.append(art,tx);b.append(hd,top,ru)}
+  else b.append(art,ti,ar,ru);
+  b.setAttribute("aria-label",p.t+", "+p.a+": "+p.r);return b;
+}
+/* themanummer van een power: vastgelegd of één keer zoeken, daarna bewaard */
+async function pwTrack(id){
+  const p=PWBY[id];if(p.sp)return{uri:"spotify:track:"+p.sp,dur:p.ms||0};
+  if(PWC[id])return PWC[id];
+  if(limited&&limitedActive())return null;
+  try{
+    const q=`track:"${p.t}" artist:"${p.a.split(/ & /)[0]}"`;
+    const r=await api("/search?type=track&limit=5&market="+MARKET+"&q="+encodeURIComponent(q));
+    const t=((r&&r.tracks&&r.tracks.items)||[]).filter(t=>!BAD.test(t.name))[0]||((r&&r.tracks&&r.tracks.items)||[])[0];
+    if(!t)return null;
+    const im=(t.album.images||[]).find(x=>x.width<=320)||(t.album.images||[])[0];
+    PWC[id]={uri:t.uri,dur:t.duration_ms,img:im?im.url:null};J.set("pwTracks",PWC);return PWC[id];
+  }catch(e){if(e.quota)setLimited(true);return null}
+}
+let pwSongT=null;
+async function pwSong(id){
+  if(!$("pwMusic").checked)return false;
+  const t=await pwTrack(id);if(!t||!t.uri)return false;
+  clearTimeout(pwSongT);clearTimeout(stopT);clearInterval(tickT);
+  try{
+    const dev=$("dev").value;
+    await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify({uris:[t.uri],position_ms:Math.round((t.dur||200000)*.3)})});
+  }catch(e){if(e.quota)setLimited(true);return false}
+  const resume=cur&&view==="vPlay"&&!cur.revealed&&!cur.manual&&cur.track&&cur.track.uri;
+  if(cur&&view==="vPlay")setPlayingUI(false,"Powermuziek…");
+  pwSongT=setTimeout(()=>pwSongEnd(resume),15000);return true;
+}
+function pwSongEnd(resume){
+  clearTimeout(pwSongT);pwSongT=null;
+  if(resume&&cur&&!cur.revealed&&view==="vPlay")play(cur.track,offset).catch(()=>{});
+  else{if(cur&&view==="vPlay")setPlayingUI(false,"");api("/me/player/pause",{method:"PUT"}).catch(()=>{})}
+}
+async function pwStage(id,who,msg){
+  const s=sheet(who?"⚡ "+who+" speelt":"⚡ Super Power");s.classList.add("stage");
+  s.append(pcEl(id,"big"));
+  if(msg)s.append(el("p","",msg));
+  const now=el("div","now");s.append(now);
+  const ok=el("button","acc","Klaar");ok.onclick=()=>{pwClose();if(pwSongT)pwSongEnd(true)};s.append(ok);
+  buzz([30,40,30,40,60]);
+  const on=await pwSong(id);
+  if(on){const eq=el("div","eq");for(let i=0;i<4;i++)eq.append(el("i"));now.append(eq,el("span","","Speelt "+PWBY[id].t))}
+  const im=pwImg(id);if(im){const art=s.querySelector(".art");if(art&&!art.classList.contains("has")){art.style.backgroundImage=`url("${im}")`;art.classList.add("has")}}
 }
 function sheet(title){
-  const s=$("pwSheet");s.textContent="";$("pwOv").hidden=false;s.scrollTop=0;
+  const s=$("pwSheet");s.textContent="";s.classList.remove("stage");$("pwOv").hidden=false;s.scrollTop=0;
   const hd=el("div","shd");hd.append(el("h2","",title));
   const x=el("button","icon","×");x.setAttribute("aria-label","Sluiten");x.style.fontSize="24px";x.onclick=pwClose;hd.append(x);s.append(hd);return s;
 }
@@ -10818,7 +10879,7 @@ function pwClose(){$("pwOv").hidden=true;if(pwRes){const r=pwRes;pwRes=null;r(nu
 $("pwOv").onclick=e=>{if(e.target.id==="pwOv")pwClose()};
 $("pwFab").onclick=()=>pwHands();
 function pwHands(){
-  pwRes=null;const g=game();if(!g)return;const s=sheet("⚡ Superpowers");
+  pwRes=null;const g=game();if(!g)return;const s=sheet("⚡ Superpowers");let lazy=0;
   s.append(el("p","mut","Tik op een power om hem te spelen. Mag ook buiten je eigen beurt. Met − en + pas je de stand handmatig aan."));
   g.ps.forEach((p,i)=>{
     const r=el("div","prow"),h=el("div","h");
@@ -10830,7 +10891,8 @@ function pwHands(){
     adj.append(mn,pl);h.append(adj);r.append(h);
     const hand=el("div","hand");
     if(!(p.h||[]).length)hand.append(el("span","mut","Geen powers"));
-    (p.h||[]).forEach((id,j)=>{const b=pcEl(id,"mini2");b.setAttribute("role","button");b.tabIndex=0;b.onclick=()=>pwCard(i,j);b.onkeydown=e=>{if(e.key==="Enter")pwCard(i,j)};hand.append(b)});
+    (p.h||[]).forEach((id,j)=>{const b=pcEl(id,"mini2");
+      if(!pwImg(id)&&!PWBY[id].sp&&lazy<3){lazy++;pwTrack(id).then(t=>{if(t&&t.img){const art=b.querySelector(".art");art.style.backgroundImage=`url("${t.img}")`;art.classList.add("has")}})}b.setAttribute("role","button");b.tabIndex=0;b.onclick=()=>pwCard(i,j);b.onkeydown=e=>{if(e.key==="Enter")pwCard(i,j)};hand.append(b)});
     r.append(hand);s.append(r);
   });
   s.append(el("p","mut",`Nog ${(g.pile||[]).length} powers op de stapel · ${(g.disc||[]).length} afgelegd`));
@@ -10893,18 +10955,20 @@ async function pwPlay(i,j){
     if(G.digital&&cur.dig){insertCorrect(P,cur.c.card,G);cur.ok=true;const v=$("verdict");v.className="verdict ok";v.textContent="Gered!";$("placeTxt").textContent="Stayin' Alive: de kaart ligt toch in je tijdlijn.";$("flip").classList.remove("shake")}
     else{cur.fx=cur.fx||{};cur.fx.stayin=true;msg+=". Tik gerust op Fout: de kaart telt toch."}
   }
-  saveGame(G);pwClose();toastOk(msg);buzz([30,40,30,40,60]);
+  saveGame(G);
   if(view==="vPlay"&&cur){pwAfter();if(cur.dig&&cur.revealed)nextLbl(G);tokUI()}
   if(id==="timeafter"&&cur.dig)$("placeTxt").textContent="Time After Time: kies twee plekken.";
-  if(id==="pressure")pwTimer();
-  const w=G.ps.find(q=>q.c>=G.goal);if(w)return win(w,G);
+  const w=G.ps.find(q=>q.c>=G.goal);if(w){pwClose();return win(w,G)}
+  msg=msg.replace(/^⚡ .*? speelt [^.]*\.? ?/,"");
+  if(id==="pressure"){pwClose();pwTimer();pwSong(id);return}
+  await pwStage(id,P.n,msg);
 }
 let pwT=null;
 function pwTimer(){
   const o=$("pwTimer"),n=$("pwTnum");o.hidden=false;let t=10;n.textContent=t;n.classList.remove("end");$("pwTtxt").textContent="Under Pressure · leggen!";
   clearInterval(pwT);pwT=setInterval(()=>{t--;if(t>0){n.textContent=t;buzz(t<=3?40:10)}else{clearInterval(pwT);n.textContent="Tijd!";n.classList.add("end");buzz([200,80,200])}},1000);
 }
-$("pwTstop").onclick=()=>{clearInterval(pwT);$("pwTimer").hidden=true};
+$("pwTstop").onclick=()=>{clearInterval(pwT);$("pwTimer").hidden=true;if(pwSongT)pwSongEnd(true)};
 
 /* ---- digitale tijdlijn ---- */
 let slots=[];
@@ -11043,6 +11107,7 @@ async function start(c,track){
   show("vPlay");
 }
 async function go(c){
+  if(c.pw){stopCam();busy=false;pwStage(c.pw,null,"Gescand van een powerkaart. Doe wat de kaart zegt!");return}
   if(going)return;mode="scan";setLoading(true);
   try{await start(c,await resolve(c))}
   catch(e){stopCam();if(!e.login)toast(e.message)}
