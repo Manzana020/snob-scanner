@@ -10476,7 +10476,7 @@ const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return nul
 const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const VERSION="202612121934";
+const VERSION="202612121938";
 const decCol=y=>DEC[Math.floor(y/10)*10]||"#444";
 const deckName=d=>d==="mix"?"Alles door elkaar":DECKS[d].name;
 function setDeckColor(d){document.documentElement.style.setProperty("--deck",d==="mix"?"#ff4f6d":DECKCOL[d]||"#ff4f6d")}
@@ -10676,24 +10676,22 @@ const devQ=()=>{const d=$("dev").value;return d?"?device_id="+encodeURIComponent
 async function ensurePlaying(track,from){
   const my=++ensureSeq;
   const same=st=>st&&st.item&&(st.item.uri===track.uri||(st.item.linked_from&&st.item.linked_from.uri===track.uri));
-  for(let i=0;i<3;i++){
-    await sleep(i?1600:1200);if(my!==ensureSeq)return;
+  const seek=async()=>{if(from>0){try{await api("/me/player/seek?position_ms="+Math.round(from)+devQ().replace("?","&"),{method:"PUT",timeout:6000})}catch(e){}}};
+  let resumed=0;
+  for(let i=0;i<4;i++){
+    await sleep(i?1800:1500);if(my!==ensureSeq)return;
     let st=null;try{st=await api("/me/player",{timeout:6000})}catch(e){if(e.quota)return;continue}
     if(my!==ensureSeq)return;
-    if(st&&st.is_playing&&same(st))return;
-    try{
-      if(st&&same(st))await api("/me/player/play"+devQ(),{method:"PUT",timeout:6000});
-      else await api("/me/player/play"+devQ(),{method:"PUT",timeout:8000,body:JSON.stringify({uris:[track.uri],position_ms:from||0})});
-    }catch(e){if(e.quota)return}
+    if(st&&st.is_playing&&same(st)){await seek();return}
+    // alleen zacht 'verder' sturen als het nummer klaarstaat; nooit opnieuw laden (dat laat Spotify soms hangen)
+    if(st&&same(st)&&resumed<2){resumed++;try{await api("/me/player/play"+devQ(),{method:"PUT",timeout:6000})}catch(e){if(e.quota)return}}
   }
   if(my!==ensureSeq)return;
-  let st=null;try{st=await api("/me/player",{timeout:6000})}catch(e){}
-  if(my!==ensureSeq||(st&&st.is_playing&&same(st)))return;
   clearTimeout(stopT);clearInterval(tickT);setPlayingUI(false,"Tik ▶ om te starten");
   toast("Spotify start niet vanzelf. Open Spotify even op je telefoon en tik dan hier op ▶.");
 }
 async function play(track,from){
-  const dev=$("dev").value,body={uris:[track.uri],position_ms:from||0};
+  const dev=$("dev").value,body={uris:[track.uri]};
   try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}
   catch(e){
     if(e.timeout||e.net){/* verzoek kwam misschien wel aan: controleren hieronder */}
