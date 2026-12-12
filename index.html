@@ -212,6 +212,8 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
     <div class="rbw"><button class="rb" id="pause" aria-label="Pauze"><svg id="pauseIco" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><span id="pauseLbl">Pauze</span></div>
     <div class="rbw"><button class="rb" id="jump" aria-label="Spoel door"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6l8 6-8 6zM12 6l8 6-8 6z"/></svg></button>Spoel door</div>
   </div>
+  <div class="spbox" id="spBox" hidden><div id="spSlot"></div><div class="spcover" id="spCover"><b>♪ Spotify-speler</b><span id="spHint">Muziek start…</span></div></div>
+  <button class="ghost sm" id="toEmbed" hidden>Speelt er niets? Speel hier in de app</button>
   <!-- digitale tijdlijn -->
   <div id="place" hidden style="width:100%;display:grid;gap:8px">
     <p class="mut" id="placeTxt">Waar hoort dit nummer in jouw tijdlijn? Tik op een plek.</p>
@@ -288,9 +290,17 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 <style>.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;font-size:15px}
 .switch input{width:52px;height:30px;min-height:0;appearance:none;-webkit-appearance:none;border-radius:15px;background:var(--line);position:relative;border:0;padding:0;flex:none;cursor:pointer}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
-.switch input:checked{background:var(--deck)}.switch input:checked::after{left:25px}</style>
+.switch input:checked{background:var(--deck)}.switch input:checked::after{left:25px}
+.spbox{position:relative;width:100%;height:80px;border-radius:12px;overflow:hidden;background:#000}
+.spbox iframe{display:block;width:100%;height:80px;border:0}
+.spcover{position:absolute;left:0;top:0;bottom:0;right:64px;background:var(--panel2);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 14px;font-size:13px;color:var(--mut);border-right:2px solid var(--line)}
+.spcover b{color:var(--ink);font-size:15px}
+.spbox.open .spcover{display:none}
+.spbox.need .spcover{background:#ffd23f;color:#16131b}.spbox.need .spcover b{color:#16131b}</style>
 <section id="vSet" class="card" hidden>
   <h2>Instellingen</h2>
+  <label>Afspelen via<select id="playMode"><option value="connect">Spotify-app (op gekozen apparaat)</option><option value="embed">Speler in deze app</option></select></label>
+  <p class="mut" style="margin-top:-8px">Bevriest Spotify of start het nummer niet? Kies "Speler in deze app". Dan speelt de muziek hier op deze telefoon. Ben je in deze browser niet bij Spotify ingelogd, dan hoor je een fragment van 30 seconden.</p>
   <label>Muziek stoppen na<select id="secsSel"><option value="0">niet automatisch</option><option value="20">20 seconden</option><option value="30">30 seconden</option><option value="45">45 seconden</option><option value="60">60 seconden</option></select></label>
   <label class="switch">Start ergens in het nummer<input type="checkbox" id="randStart"></label>
   <p class="mut" style="margin-top:-8px">Slaat het intro over, zodat je meteen het herkenbare stuk hoort.</p>
@@ -10476,7 +10486,7 @@ const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return nul
 const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const VERSION="202612081848";
+const VERSION="202612122107";
 const decCol=y=>DEC[Math.floor(y/10)*10]||"#444";
 const deckName=d=>d==="mix"?"Alles door elkaar":DECKS[d].name;
 function setDeckColor(d){document.documentElement.style.setProperty("--deck",d==="mix"?"#ff4f6d":DECKCOL[d]||"#ff4f6d")}
@@ -10508,6 +10518,8 @@ $("secsSel").value=LS.get("secs")??"30";$("randStart").checked=(LS.get("rand")??
 $("lvl").value=LS.get("lvl")||"3";$("lvl").onchange=e=>{LS.set("lvl",e.target.value);drawCrate()};
 $("secsSel").onchange=e=>LS.set("secs",e.target.value);
 $("randStart").onchange=e=>LS.set("rand",e.target.checked?"1":"0");
+$("playMode").value=LS.get("playMode")||"embed";$("playMode").onchange=e=>{LS.set("playMode",e.target.value);if(e.target.value!=="embed"){try{EC&&EC.pause()}catch(x){}$("spBox").hidden=true}};
+$("toEmbed").onclick=()=>{LS.set("playMode","embed");$("playMode").value="embed";$("toEmbed").hidden=true;ensureSeq++;if(cur&&cur.track&&cur.track.uri){cur.manual=false;$("openSp").hidden=true;$("ctrl").hidden=false;play(cur.track,offset).catch(e=>toast(e.message))}};
 $("vib").onchange=e=>LS.set("vib",e.target.checked?"1":"0");
 $("pwMusic").checked=(LS.get("pwMusic")??"1")==="1";$("pwMusic").onchange=e=>LS.set("pwMusic",e.target.checked?"1":"0");
 $("wake").onchange=e=>{LS.set("wake",e.target.checked?"1":"0");wakeLock()};
@@ -10575,7 +10587,10 @@ async function access(){
 }
 async function api(path,o={},retry=true){
   let at;try{at=await access()}catch(e){show("vSetup");err(e.message,"setupErr");throw e}
-  const r=await fetch("https://api.spotify.com/v1"+path,{...o,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"}});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),o.timeout||10000);let r;
+  try{r=await fetch("https://api.spotify.com/v1"+path,{...o,signal:ac.signal,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"}})}
+  catch(e){throw Object.assign(new Error(e.name==="AbortError"?"Spotify reageert niet":"Geen verbinding met Spotify"),{timeout:e.name==="AbortError",net:true})}
+  finally{clearTimeout(tm)}
   if(r.status===401&&retry){LS.set("exp","0");return api(path,o,false)}
   if(r.status===429){
     let j=null;try{j=await r.clone().json()}catch(e){}
@@ -10665,17 +10680,91 @@ function setPlayingUI(on,label){
   $("pauseLbl").textContent=on?"Pauze":"Verder";
   $("pauseIco").innerHTML=on?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M7 5l12 7-12 7z"/>';
 }
+let ensureSeq=0;
+/* ---- Spotify-speler in de app (iFrame API), los van de Spotify-app ---- */
+const embedMode=()=>(LS.get("playMode")||"embed")==="embed";
+let EC=null,ecP=null,ecSt=null,ecWant=null;
+function loadEmbed(uri){
+  if(ecP)return ecP;
+  ecP=new Promise((res,rej)=>{
+    const tm=setTimeout(()=>{ecP=null;rej(new Error("De Spotify-speler laadt niet. Controleer je internet."))},12000);
+    window.onSpotifyIframeApiReady=IF=>{
+      const host=document.createElement("div");$("spSlot").textContent="";$("spSlot").append(host);
+      IF.createController(host,{uri,width:"100%",height:80},c=>{
+        EC=c;clearTimeout(tm);
+        c.addListener("playback_update",e=>{
+          ecSt=e.data;if(!ecWant)return;
+          if(!e.data.isPaused&&e.data.position>0){
+            $("spBox").classList.remove("need");$("spHint").textContent="Speelt";
+            if(!playing&&ecWant.started===false){ecWant.started=true;startTimer()}
+            if(ecWant.seek&&e.data.duration>60000){const s=Math.floor(ecWant.seek/1000);ecWant.seek=0;try{c.seek(s)}catch(x){}}
+          }
+        });
+        res(c);
+      });
+    };
+    const s=document.createElement("script");s.src="https://open.spotify.com/embed/iframe-api/v1";s.async=true;
+    s.onerror=()=>{clearTimeout(tm);ecP=null;rej(new Error("De Spotify-speler laadt niet. Controleer je internet."))};
+    document.head.append(s);
+  });
+  return ecP;
+}
+async function playEmbed(track,from){
+  const box=$("spBox");box.hidden=false;box.classList.remove("need");box.classList.toggle("open",!!(cur&&cur.track===track&&cur.revealed));
+  $("spHint").textContent="Muziek start…";
+  const fresh=!EC;
+  const c=await loadEmbed(track.uri);
+  ecWant={uri:track.uri,seek:from||0,started:false};
+  if(!fresh||(ecSt&&ecSt.playingURI&&ecSt.playingURI!==track.uri)){c.loadUri(track.uri);await sleep(700)}
+  else await sleep(500);
+  try{c.play()}catch(e){}
+  setPlayingUI(true);
+  const my=++ensureSeq;
+  setTimeout(()=>{
+    if(my!==ensureSeq)return;
+    if(!ecSt||ecSt.isPaused||!(ecSt.position>0)){
+      box.classList.add("need");$("spHint").textContent="Tik rechts op ▶ om te starten";
+      setPlayingUI(false,"Tik op ▶ in de speler");clearTimeout(stopT);clearInterval(tickT);
+    }else if(ecWant&&!ecWant.started){ecWant.started=true;startTimer()}
+  },1800);
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const devQ=()=>{const d=$("dev").value;return d?"?device_id="+encodeURIComponent(d):""};
+/* Spotify zet een nummer soms wel klaar maar start het niet (telefoon slaapt, app op de achtergrond).
+   Daarom na elk afspeelverzoek controleren en zo nodig zelf op 'play' drukken. */
+async function ensurePlaying(track,from){
+  const my=++ensureSeq;
+  const same=st=>st&&st.item&&(st.item.uri===track.uri||(st.item.linked_from&&st.item.linked_from.uri===track.uri));
+  const seek=async()=>{if(from>0){try{await api("/me/player/seek?position_ms="+Math.round(from)+devQ().replace("?","&"),{method:"PUT",timeout:6000})}catch(e){}}};
+  let resumed=0;
+  for(let i=0;i<4;i++){
+    await sleep(i?1800:1500);if(my!==ensureSeq)return;
+    let st=null;try{st=await api("/me/player",{timeout:6000})}catch(e){if(e.quota)return;continue}
+    if(my!==ensureSeq)return;
+    if(st&&st.is_playing&&same(st)){await seek();return}
+    // alleen zacht 'verder' sturen als het nummer klaarstaat; nooit opnieuw laden (dat laat Spotify soms hangen)
+    if(st&&same(st)&&resumed<2){resumed++;try{await api("/me/player/play"+devQ(),{method:"PUT",timeout:6000})}catch(e){if(e.quota)return}}
+  }
+  if(my!==ensureSeq)return;
+  clearTimeout(stopT);clearInterval(tickT);setPlayingUI(false,"Tik ▶ om te starten");
+  $("toEmbed").hidden=false;
+  toast("Spotify start niet vanzelf. Tik op ▶, of speel het nummer hier in de app.");
+}
 async function play(track,from){
-  const dev=$("dev").value,body={uris:[track.uri],position_ms:from||0};
-  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body)})}
+  if(embedMode())return playEmbed(track,from);
+  $("spBox").hidden=true;
+  const dev=$("dev").value,body={uris:[track.uri]};
+  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}
   catch(e){
-    if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body)});return startTimer()}catch(e2){}}
+    if(e.timeout||e.net){/* verzoek kwam misschien wel aan: controleren hieronder */}
+    else if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body),timeout:9000});startTimer();ensurePlaying(track,from);return}catch(e2){}}
       throw new Error("Spotify-apparaat niet bereikbaar. Open Spotify op je telefoon of speaker, speel kort iets af en tik op vernieuwen.")}
-    if(e.status===403)throw new Error(e.reason==="PREMIUM_REQUIRED"?"Spotify Premium is nodig om afspelen te bedienen.":/scope/i.test(e.message)?"Spotify weigert: log opnieuw in via instellingen → Uitloggen.":e.message);
-    throw e;
+    else if(e.status===403)throw new Error(e.reason==="PREMIUM_REQUIRED"?"Spotify Premium is nodig om afspelen te bedienen.":/scope/i.test(e.message)?"Spotify weigert: log opnieuw in via instellingen → Uitloggen.":e.message);
+    else throw e;
   }
   startTimer();
   if(cur&&cur.sab&&cur.track===track)sabStop(5000);
+  ensurePlaying(track,from);
 }
 function startTimer(){
   setPlayingUI(true);clearTimeout(stopT);clearInterval(tickT);
@@ -10685,14 +10774,17 @@ function startTimer(){
   stopT=setTimeout(()=>{clearInterval(tickT);arc.style.strokeDashoffset=0;$("secs").textContent="";pause("Tijd!");buzz([80,60,80])},s*1000);
 }
 async function pause(label){
-  clearTimeout(stopT);clearInterval(tickT);
+  ensureSeq++;clearTimeout(stopT);clearInterval(tickT);
   setPlayingUI(false,label);
+  if(embedMode()){try{EC&&EC.pause()}catch(e){}return}
   if(cur&&cur.manual)return;
   try{await api("/me/player/pause",{method:"PUT"})}catch(e){}
 }
 $("pause").onclick=async()=>{
   if(playing)return pause();
-  try{await api("/me/player/play",{method:"PUT"});setPlayingUI(true)}catch(e){$("state").textContent="Lukt niet"}
+  if(embedMode()){try{EC&&EC.resume()}catch(e){}setPlayingUI(true);return}
+  try{await api("/me/player/play"+devQ(),{method:"PUT",timeout:8000});setPlayingUI(true);if(cur&&cur.track)ensurePlaying(cur.track,offset)}
+  catch(e){if(e.status===404&&cur&&cur.track)play(cur.track,offset).catch(x=>toast(x.message));else $("state").textContent="Lukt niet"}
 };
 $("restart").onclick=()=>cur&&play(cur.track,offset).catch(e=>toast(e.message));
 $("jump").onclick=()=>{if(!cur)return;const d=cur.track.dur||200000;offset=Math.min(d-30000,offset+Math.max(20000,d*.2));play(cur.track,Math.max(0,offset)).catch(e=>toast(e.message))};
@@ -10844,7 +10936,7 @@ async function pwTrack(id){
 }
 let pwSongT=null;
 async function pwSong(id){
-  if(!$("pwMusic").checked)return false;
+  if(!$("pwMusic").checked||embedMode())return false;
   const t=await pwTrack(id);if(!t||!t.uri)return false;
   clearTimeout(pwSongT);clearTimeout(stopT);clearInterval(tickT);
   try{
@@ -11014,7 +11106,7 @@ function revealCard(){
   if(!cur||cur.revealed)return;
   const g=game();
   if(digital()&&cur.dig&&!slots.length){toast("Kies eerst een plek in je tijdlijn.");return}
-  cur.revealed=true;fillBack();
+  cur.revealed=true;fillBack();$("spBox").classList.add("open");$("toEmbed").hidden=true;
   $("flip").hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>$("flip").classList.add("on")));
   $("revBtn").hidden=true;$("vPlay").classList.add("revealed");buzz(40);
   if(g&&g.on){
@@ -11086,7 +11178,8 @@ async function start(c,track){
   const d=track.dur||0;
   offset=($("randStart").checked&&d>90000)?Math.round(d*(0.18+Math.random()*0.3)):0;
   let manual=false;
-  if(limited&&limitedActive())manual=true;
+  $("toEmbed").hidden=true;
+  if(limited&&limitedActive()&&!embedMode())manual=true;
   else{
     try{await play(track,offset);if(limited)setLimited(false)}
     catch(e){
