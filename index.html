@@ -10476,7 +10476,7 @@ const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return nul
 const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const VERSION="202612081848";
+const VERSION="202612121934";
 const decCol=y=>DEC[Math.floor(y/10)*10]||"#444";
 const deckName=d=>d==="mix"?"Alles door elkaar":DECKS[d].name;
 function setDeckColor(d){document.documentElement.style.setProperty("--deck",d==="mix"?"#ff4f6d":DECKCOL[d]||"#ff4f6d")}
@@ -10575,7 +10575,10 @@ async function access(){
 }
 async function api(path,o={},retry=true){
   let at;try{at=await access()}catch(e){show("vSetup");err(e.message,"setupErr");throw e}
-  const r=await fetch("https://api.spotify.com/v1"+path,{...o,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"}});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),o.timeout||10000);let r;
+  try{r=await fetch("https://api.spotify.com/v1"+path,{...o,signal:ac.signal,headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"}})}
+  catch(e){throw Object.assign(new Error(e.name==="AbortError"?"Spotify reageert niet":"Geen verbinding met Spotify"),{timeout:e.name==="AbortError",net:true})}
+  finally{clearTimeout(tm)}
   if(r.status===401&&retry){LS.set("exp","0");return api(path,o,false)}
   if(r.status===429){
     let j=null;try{j=await r.clone().json()}catch(e){}
@@ -10665,17 +10668,43 @@ function setPlayingUI(on,label){
   $("pauseLbl").textContent=on?"Pauze":"Verder";
   $("pauseIco").innerHTML=on?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M7 5l12 7-12 7z"/>';
 }
+let ensureSeq=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const devQ=()=>{const d=$("dev").value;return d?"?device_id="+encodeURIComponent(d):""};
+/* Spotify zet een nummer soms wel klaar maar start het niet (telefoon slaapt, app op de achtergrond).
+   Daarom na elk afspeelverzoek controleren en zo nodig zelf op 'play' drukken. */
+async function ensurePlaying(track,from){
+  const my=++ensureSeq;
+  const same=st=>st&&st.item&&(st.item.uri===track.uri||(st.item.linked_from&&st.item.linked_from.uri===track.uri));
+  for(let i=0;i<3;i++){
+    await sleep(i?1600:1200);if(my!==ensureSeq)return;
+    let st=null;try{st=await api("/me/player",{timeout:6000})}catch(e){if(e.quota)return;continue}
+    if(my!==ensureSeq)return;
+    if(st&&st.is_playing&&same(st))return;
+    try{
+      if(st&&same(st))await api("/me/player/play"+devQ(),{method:"PUT",timeout:6000});
+      else await api("/me/player/play"+devQ(),{method:"PUT",timeout:8000,body:JSON.stringify({uris:[track.uri],position_ms:from||0})});
+    }catch(e){if(e.quota)return}
+  }
+  if(my!==ensureSeq)return;
+  let st=null;try{st=await api("/me/player",{timeout:6000})}catch(e){}
+  if(my!==ensureSeq||(st&&st.is_playing&&same(st)))return;
+  clearTimeout(stopT);clearInterval(tickT);setPlayingUI(false,"Tik ▶ om te starten");
+  toast("Spotify start niet vanzelf. Open Spotify even op je telefoon en tik dan hier op ▶.");
+}
 async function play(track,from){
   const dev=$("dev").value,body={uris:[track.uri],position_ms:from||0};
-  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body)})}
+  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}
   catch(e){
-    if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body)});return startTimer()}catch(e2){}}
+    if(e.timeout||e.net){/* verzoek kwam misschien wel aan: controleren hieronder */}
+    else if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body),timeout:9000});startTimer();ensurePlaying(track,from);return}catch(e2){}}
       throw new Error("Spotify-apparaat niet bereikbaar. Open Spotify op je telefoon of speaker, speel kort iets af en tik op vernieuwen.")}
-    if(e.status===403)throw new Error(e.reason==="PREMIUM_REQUIRED"?"Spotify Premium is nodig om afspelen te bedienen.":/scope/i.test(e.message)?"Spotify weigert: log opnieuw in via instellingen → Uitloggen.":e.message);
-    throw e;
+    else if(e.status===403)throw new Error(e.reason==="PREMIUM_REQUIRED"?"Spotify Premium is nodig om afspelen te bedienen.":/scope/i.test(e.message)?"Spotify weigert: log opnieuw in via instellingen → Uitloggen.":e.message);
+    else throw e;
   }
   startTimer();
   if(cur&&cur.sab&&cur.track===track)sabStop(5000);
+  ensurePlaying(track,from);
 }
 function startTimer(){
   setPlayingUI(true);clearTimeout(stopT);clearInterval(tickT);
@@ -10685,14 +10714,15 @@ function startTimer(){
   stopT=setTimeout(()=>{clearInterval(tickT);arc.style.strokeDashoffset=0;$("secs").textContent="";pause("Tijd!");buzz([80,60,80])},s*1000);
 }
 async function pause(label){
-  clearTimeout(stopT);clearInterval(tickT);
+  ensureSeq++;clearTimeout(stopT);clearInterval(tickT);
   setPlayingUI(false,label);
   if(cur&&cur.manual)return;
   try{await api("/me/player/pause",{method:"PUT"})}catch(e){}
 }
 $("pause").onclick=async()=>{
   if(playing)return pause();
-  try{await api("/me/player/play",{method:"PUT"});setPlayingUI(true)}catch(e){$("state").textContent="Lukt niet"}
+  try{await api("/me/player/play"+devQ(),{method:"PUT",timeout:8000});setPlayingUI(true);if(cur&&cur.track)ensurePlaying(cur.track,offset)}
+  catch(e){if(e.status===404&&cur&&cur.track)play(cur.track,offset).catch(x=>toast(x.message));else $("state").textContent="Lukt niet"}
 };
 $("restart").onclick=()=>cur&&play(cur.track,offset).catch(e=>toast(e.message));
 $("jump").onclick=()=>{if(!cur)return;const d=cur.track.dur||200000;offset=Math.min(d-30000,offset+Math.max(20000,d*.2));play(cur.track,Math.max(0,offset)).catch(e=>toast(e.message))};
