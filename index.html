@@ -10486,7 +10486,7 @@ const LS={get:k=>{try{return localStorage.getItem("snob."+k)}catch(e){return nul
 const J={get:k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}},set:(k,v)=>LS.set(k,JSON.stringify(v))};
 const REDIRECT=location.origin+location.pathname;
 const SCOPES="user-modify-playback-state user-read-playback-state";
-const VERSION="202612122107";
+const VERSION="202612142023";
 const decCol=y=>DEC[Math.floor(y/10)*10]||"#444";
 const deckName=d=>d==="mix"?"Alles door elkaar":DECKS[d].name;
 function setDeckColor(d){document.documentElement.style.setProperty("--deck",d==="mix"?"#ff4f6d":DECKCOL[d]||"#ff4f6d")}
@@ -10518,7 +10518,7 @@ $("secsSel").value=LS.get("secs")??"30";$("randStart").checked=(LS.get("rand")??
 $("lvl").value=LS.get("lvl")||"3";$("lvl").onchange=e=>{LS.set("lvl",e.target.value);drawCrate()};
 $("secsSel").onchange=e=>LS.set("secs",e.target.value);
 $("randStart").onchange=e=>LS.set("rand",e.target.checked?"1":"0");
-$("playMode").value=LS.get("playMode")||"embed";$("playMode").onchange=e=>{LS.set("playMode",e.target.value);if(e.target.value!=="embed"){try{EC&&EC.pause()}catch(x){}$("spBox").hidden=true}};
+$("playMode").value=LS.get("playMode")||"connect";$("playMode").onchange=e=>{LS.set("playMode",e.target.value);if(e.target.value!=="embed"){try{EC&&EC.pause()}catch(x){}$("spBox").hidden=true}};
 $("toEmbed").onclick=()=>{LS.set("playMode","embed");$("playMode").value="embed";$("toEmbed").hidden=true;ensureSeq++;if(cur&&cur.track&&cur.track.uri){cur.manual=false;$("openSp").hidden=true;$("ctrl").hidden=false;play(cur.track,offset).catch(e=>toast(e.message))}};
 $("vib").onchange=e=>LS.set("vib",e.target.checked?"1":"0");
 $("pwMusic").checked=(LS.get("pwMusic")??"1")==="1";$("pwMusic").onchange=e=>LS.set("pwMusic",e.target.checked?"1":"0");
@@ -10654,8 +10654,8 @@ async function resolve(c){
   if(c.card&&c.card.id&&!c.noPin)return{uri:"spotify:track:"+c.card.id,dur:c.card.ms||0,pinned:true};
   if(limited&&limitedActive()&&!c.uri)return{uri:null,dur:0};
   if(c.uri){
-    let dur=0;try{const t=await api("/tracks/"+c.uri.split(":").pop());dur=t.duration_ms;c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)}}catch(e){}
-    return{uri:c.uri,dur};
+    let dur=0,album=null;try{const t=await api("/tracks/"+c.uri.split(":").pop());dur=t.duration_ms;album=t.album&&t.album.uri;c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)}}catch(e){}
+    return{uri:c.uri,dur,album};
   }
   const qs=[];
   if(c.card){const t=c.card.t.replace(/\s*\(.*?\)\s*/g," ").replace(/[#"]/g,"").trim()||c.card.t.replace(/[()"#]/g,"");qs.push(`track:"${t}" artist:"${c.card.a.split(/ ft\.? | & | vs\.? | with /i)[0].replace(/"/g,"")}"`)}
@@ -10669,8 +10669,20 @@ async function resolve(c){
   if(!best&&res.every(r=>r.status==="rejected"))throw res[0].reason;
   if(!best||best.s<-50)throw Object.assign(new Error("Dit nummer staat niet (meer) op Spotify in jouw land. Pak een ander kaartje."),{notFound:true});
   const t=best.t;c.meta={artist:t.artists.map(a=>a.name).join(", "),title:t.name,year:(t.album.release_date||"").slice(0,4)};
-  return{uri:t.uri,dur:t.duration_ms};
+  return{uri:t.uri,dur:t.duration_ms,album:t.album&&t.album.uri};
 }
+/* Sinds eind 2026 laten nieuwere Spotify-apps een los nummer (uris) soms hangen.
+   Starten binnen het album (context_uri + offset) werkt wel. Album-URI's worden bewaard. */
+const ALB=J.get("albums")||{};
+async function albumOf(track){
+  if(track.album)return track.album;
+  const id=(track.uri||"").split(":").pop();if(!id)return null;
+  if(ALB[id])return ALB[id];
+  if(limited&&limitedActive())return null;
+  try{const t=await api("/tracks/"+id,{timeout:6000});const u=t&&t.album&&t.album.uri;if(u){ALB[id]=u;J.set("albums",ALB);track.album=u}return u||null}
+  catch(e){if(e.quota)setLimited(true);return null}
+}
+const playBody=(track,alb)=>alb?{context_uri:alb,offset:{uri:track.uri}}:{uris:[track.uri]};
 
 /* ================= afspelen ================= */
 let cur=null,stopT=null,tickT=null,t0=0,playing=false,offset=0;
@@ -10682,7 +10694,8 @@ function setPlayingUI(on,label){
 }
 let ensureSeq=0;
 /* ---- Spotify-speler in de app (iFrame API), los van de Spotify-app ---- */
-const embedMode=()=>(LS.get("playMode")||"embed")==="embed";
+if(!LS.get("pmv2")){LS.set("playMode","connect");LS.set("pmv2","1")}
+const embedMode=()=>(LS.get("playMode")||"connect")==="embed";
 let EC=null,ecP=null,ecSt=null,ecWant=null;
 function loadEmbed(uri){
   if(ecP)return ecP;
@@ -10753,8 +10766,11 @@ async function ensurePlaying(track,from){
 async function play(track,from){
   if(embedMode())return playEmbed(track,from);
   $("spBox").hidden=true;
-  const dev=$("dev").value,body={uris:[track.uri]};
-  try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}
+  const dev=$("dev").value,alb=await albumOf(track);let body=playBody(track,alb);
+  try{
+    try{await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}
+    catch(e){if(alb&&(e.status===400||e.status===404&&!/device/i.test(e.message))){body={uris:[track.uri]};await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify(body),timeout:9000})}else throw e}
+  }
   catch(e){
     if(e.timeout||e.net){/* verzoek kwam misschien wel aan: controleren hieronder */}
     else if(e.status===404){await loadDevices(true);const d=$("dev").value;if(d){try{await api("/me/player/play?device_id="+encodeURIComponent(d),{method:"PUT",body:JSON.stringify(body),timeout:9000});startTimer();ensurePlaying(track,from);return}catch(e2){}}
@@ -10941,7 +10957,8 @@ async function pwSong(id){
   clearTimeout(pwSongT);clearTimeout(stopT);clearInterval(tickT);
   try{
     const dev=$("dev").value;
-    await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify({uris:[t.uri],position_ms:Math.round((t.dur||200000)*.3)})});
+    const alb=await albumOf(t);
+    await api("/me/player/play"+(dev?"?device_id="+encodeURIComponent(dev):""),{method:"PUT",body:JSON.stringify({...playBody(t,alb),position_ms:Math.round((t.dur||200000)*.3)})});
   }catch(e){if(e.quota)setLimited(true);return false}
   const resume=cur&&view==="vPlay"&&!cur.revealed&&!cur.manual&&cur.track&&cur.track.uri;
   if(cur&&view==="vPlay")setPlayingUI(false,"Powermuziek…");
